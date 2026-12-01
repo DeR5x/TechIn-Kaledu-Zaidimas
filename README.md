@@ -10,11 +10,11 @@ Nieko diegti nereikia.
 
 1. Atsisiųsk arba nusiklonuok repozitoriją:
    ```bash
-   git clone https://github.com/DeR5x/TechIn---Kaledu-Zaidimas.git
+   git clone https://github.com/DeR5x/TechIn-Kaledu-Zaidimas.git
    ```
 2. Atidaryk failą `index.html` naršyklėje (Chrome, Firefox, Edge arba Safari).
 
-Žaisti galima ir internete per **GitHub Pages**: repozitorijoje *Settings → Pages → Branch: `main`, folder `/ (root)`*. Po minutės žaidimas veiks adresu https://der5x.github.io/TechIn---Kaledu-Zaidimas/.
+Žaisti galima ir internete per **GitHub Pages**: repozitorijoje *Settings → Pages → Branch: `main`, folder `/ (root)`*. Po minutės žaidimas veiks adresu https://der5x.github.io/TechIn-Kaledu-Zaidimas/.
 
 ## 🎮 Valdymas
 
