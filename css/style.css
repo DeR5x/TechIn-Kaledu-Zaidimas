@@ -1,0 +1,73 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(ellipse at top, #18234d 0%, #070a1c 70%);
+  color: #cfe3ff;
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wrap {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  gap: 12px;
+}
+
+canvas {
+  width: min(100%, 960px, calc((100vh - 80px) * 640 / 448));
+  aspect-ratio: 640 / 448;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #d9b44a55, 0 12px 40px #000a;
+  background: #060a24;
+  touch-action: none;
+}
+
+.help {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.7;
+  text-align: center;
+}
+
+/* ---- Lietimo valdikliai ---- */
+.touch { display: none; width: min(100%, 520px); justify-content: space-between; align-items: center; }
+
+.touch button {
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff22;
+  color: #fff;
+  font-size: 22px;
+  touch-action: none;
+}
+.touch button:active { background: #ffffff55; }
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(3, 58px);
+  gap: 4px;
+}
+.dpad .up { grid-column: 2; grid-row: 1; }
+.dpad .left { grid-column: 1; grid-row: 2; }
+.dpad .right { grid-column: 3; grid-row: 2; }
+.dpad .down { grid-column: 2; grid-row: 3; }
+
+.side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.side .action { width: 84px; height: 84px; border-radius: 50%; background: #d9b44a88; font-weight: bold; font-size: 28px; }
+.side .small { display: flex; gap: 6px; }
+.side .small button { width: 44px; height: 38px; font-size: 15px; }
+
+@media (pointer: coarse) {
+  .touch { display: flex; }
+  .help { display: none; }
+  canvas { width: min(100%, 960px); }
+}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Pavogta žvaigždė – kalėdinis žaidimas</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <canvas id="game" aria-label="Žaidimas Pavogta žvaigždė"></canvas>
+
+    <!-- Lietimui (telefonams). Kompiuteryje paslėpta. -->
+    <div class="touch" aria-hidden="true">
+      <div class="dpad">
+        <button data-key="ArrowUp" class="up">▲</button>
+        <button data-key="ArrowLeft" class="left">◀</button>
+        <button data-key="ArrowRight" class="right">▶</button>
+        <button data-key="ArrowDown" class="down">▼</button>
+      </div>
+      <div class="side">
+        <button data-key="Action" class="action">A</button>
+        <div class="small">
+          <button data-key="Restart">R</button>
+          <button data-key="Mute">♪</button>
+          <button data-key="Pause">II</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="help">Rodyklės / WASD – eiti · Tarpas / Enter – kalbėti, tęsti · R – zona iš naujo · M – garsas · P – pauzė</p>
+  </main>
+
+  <script src="js/story.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/disruptions.js"></script>
+
+  <!-- Grinčo trukdžiai (po vieną failą kiekvienai dienai) -->
+
+  <script src="js/game.js"></script>
+</body>
+</html>
