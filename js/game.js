@@ -260,7 +260,10 @@
     p.fx = p.x; p.fy = p.y;
     p.x = nx; p.y = ny;
     p.t = 0; p.moving = true; p.sliding = slide;
-    p.dur = slide ? SLIDE_TIME : WALK_TIME;
+    // Trukdžiai gali pakeisti žingsnio trukmę (pvz. klampios pusnys)
+    const step = { fromX: p.fx, fromY: p.fy, toX: nx, toY: ny, from: tileAt(p.fx, p.fy), to: t, slide, mul: 1 };
+    G.disruptions.call('stepTime', game, step);
+    p.dur = (slide ? SLIDE_TIME : WALK_TIME) * step.mul;
     if (!slide) sfx.step();
     return true;
   }
@@ -747,7 +750,10 @@
           case 'E': drawExit(x, y, th); break;
           case 'A': drawAltar(x, y, th); break;
           case 'S': drawSanta(x, y, th); break;
-          default: drawFloor(x, y, th);
+          default:
+            drawFloor(x, y, th);
+            // nauji trukdžių langeliai (pvz. 'd' – pusnis) piešiami ant sniego
+            if (t !== '.' && t !== 'P') G.disruptions.call('drawTile', game, ctx, x, y, t);
         }
       }
     }

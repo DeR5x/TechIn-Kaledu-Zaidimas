@@ -15,6 +15,8 @@
  *     drawWorld(game, ctx) {},        // piešti ant žemėlapio (prieš tamsą ir HUD)
  *     drawOverlay(game, ctx) {},      // piešti virš visko
  *     onShard(game) {}, onFall(game) {}, onCaught(game) {}, onWin(game) {},
+ *     stepTime(game, step) {},        // pakeisk step.mul, kad žingsnis būtų lėtesnis / greitesnis
+ *     drawTile(game, ctx, x, y, t) {},// nupiešk savo langelį (pvz. 'd'), jau ant sniego
  *   });
  *
  * Tada index.html faile pridėk <script src="js/disruptions/tavo-failas.js"></script>

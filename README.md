@@ -48,7 +48,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmes“ naują trukdį. 
 | Diena | Trukdis | Ką pakeitė žaidime | Būsena |
 |---|---|---|---|
 | 1 | Pradinė versija | Istorija, 5 zonos, 12 šukių, laikrodis, garsai | ✅ |
-| 2 | – | – | ⏳ |
+| 2 | Klampios pusnys | Kiekvienoje zonoje supustytos pusnys: jose elfas juda dvigubai lėčiau, o šešėliai – ne. Pusnys ir ant šešėlių takų | ✅ |
+| 3 | – | – | ⏳ |
 
 ## 🧱 Projekto struktūra
 
