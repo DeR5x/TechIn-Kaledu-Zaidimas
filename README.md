@@ -49,7 +49,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmes“ naują trukdį. 
 |---|---|---|---|
 | 1 | Pradinė versija | Istorija, 5 zonos, 12 šukių, laikrodis, garsai | ✅ |
 | 2 | Klampios pusnys | Kiekvienoje zonoje supustytos pusnys: jose elfas juda dvigubai lėčiau, o šešėliai – ne. Pusnys ir ant šešėlių takų | ✅ |
-| 3 | – | – | ⏳ |
+| 3 | Varvekliai | Priartėjus varveklis sudreba, ant žemės atsiranda šešėlis, ir po sekundės jis nukrenta. Pataikius: −15 min ir grįžimas į zonos pradžią | ✅ |
+| 4 | – | – | ⏳ |
 
 ## 🧱 Projekto struktūra
 
