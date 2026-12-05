@@ -76,7 +76,7 @@
 
   // Pirmuoju asmeniu sienos aukštesnės už elfo akis – tikras labirintas
   const FP_WALL = { hub: 1.25, lake: 1.05, forest: 1.5, bridges: 1.05, cave: 2.3 };
-  const camMode = (game) => (game.settings && game.settings.camera) || 'fp';
+  const camMode = () => 'fp'; // žaidimas tik pirmuoju asmeniu
 
   // vandens bangų tekstūra
   const waveTex = H.canvasTex(128, 128, (x) => {
@@ -207,6 +207,7 @@
   })();
   function buildSky(themeId) {
     const outdoor = themeId !== 'cave';
+    sky.userData.outdoor = outdoor;
     sky.userData.mtns.visible = outdoor;
     sky.userData.aurora.visible = outdoor;
     sky.userData.aurora.material.opacity = themeId === 'forest' ? 0.25 : 0.5;
@@ -344,6 +345,8 @@
     const wallRot = () => (th.walls === 'logs' ? 0 : Math.floor(rnd() * 4) * Math.PI / 2);
     M.instanced(M.wallParts(th, 'x'), wallsX.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
     M.instanced(M.wallParts(th, 'z'), wallsZ.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
+    if (lvl.theme === 'hub') buildHutRoof(grid, th);
+    if (lvl.theme === 'cave') buildCaveCeiling(th, COLS, ROWS, rnd);
     if (th.walls === 'cave') {
       const some = wallsX.concat(wallsZ).filter(() => rnd() < 0.15).map((p) => ({ ...p, ry: rnd() * 6 }));
       M.instanced(M.crystalParts(), some, levelGroup);
@@ -409,6 +412,87 @@
 
     props = [];
     for (let y = 0; y < ROWS; y++) props.push(new Array(COLS).fill(null));
+  }
+
+  // Kalėdų Senelio trobelės stogas (dirbtuvėse): randame sienas aplink Senelį
+  function buildHutRoof(grid, th) {
+    let sx = -1, sy = -1;
+    for (let y = 0; y < grid.length; y++) for (let x = 0; x < grid[y].length; x++) if (grid[y][x] === 'S') { sx = x; sy = y; }
+    if (sx < 0) return;
+    let x0 = 99, x1 = -1, y0 = 99, y1 = -1;
+    for (let y = sy - 2; y <= sy + 2; y++) for (let x = sx - 2; x <= sx + 2; x++) {
+      if (y <= 0 || x <= 0 || y >= grid.length - 1 || x >= grid[0].length - 1) continue;
+      if (grid[y][x] === '#') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    if (x1 < 0) return;
+    const W2 = x1 - x0 + 1, D2 = y1 - y0 + 1;           // plotis (x) ir gylis (z) langeliais
+    const cx = x0 + W2 / 2, cz = y0 + D2 / 2;
+    const base = th.wallH + 0.22, rise = 1.15, half = D2 / 2 + 0.25;
+    const ang = Math.atan2(rise, half), len = Math.hypot(rise, half) + 0.1;
+    const roof = new THREE.Group();
+    const roofM = H.mat(0x8c2323, { rough: 0.75 }), snowM = H.mat(0xf6f9ff, { rough: 1, flat: true });
+    const woodM = H.mat(0x7a4a2b, { rough: 0.9 });
+    for (const side of [-1, 1]) {
+      const slope = H.mesh(new THREE.BoxGeometry(W2 + 0.6, 0.14, len), roofM);
+      slope.position.set(cx, base + rise / 2, cz + side * half / 2);
+      slope.rotation.x = side * ang;
+      const snowL = H.mesh(H.jitter(new THREE.BoxGeometry(W2 + 0.4, 0.14, len * 0.92, 8, 1, 4), 0.05, side + 3), snowM);
+      snowL.position.set(cx, base + rise / 2 + 0.1, cz + side * half / 2);
+      snowL.rotation.x = side * ang;
+      roof.add(slope, snowL);
+      // varvekliai palei stogo kraštą
+      for (let i = 0; i < W2 * 3; i++) {
+        const l = 0.12 + ((i * 7) % 4) * 0.05;
+        const ic = new THREE.Mesh(H.geo('hutic' + l.toFixed(2), () => new THREE.ConeGeometry(0.035, l, 5)), H.mat(0xdff6ff, { rough: 0.05 }));
+        ic.rotation.x = Math.PI;
+        ic.position.set(x0 - 0.2 + i / 3 + 0.15, base - 0.05 - l / 2, cz + side * (half + 0.02));
+        roof.add(ic);
+      }
+    }
+    // frontonai (trikampės sienos)
+    const gable = new THREE.Shape();
+    gable.moveTo(-half, 0); gable.lineTo(half, 0); gable.lineTo(0, rise); gable.closePath();
+    for (const ex of [x0 - 0.02, x1 + 1.02]) {
+      const gm = H.mesh(new THREE.ShapeGeometry(gable), new THREE.MeshStandardMaterial({ color: 0x7a4a2b, side: THREE.DoubleSide, roughness: 0.9 }));
+      gm.position.set(ex, base, cz);
+      gm.rotation.y = Math.PI / 2;
+      roof.add(gm);
+      const win = new THREE.Mesh(H.geo('hutwin', () => new THREE.CircleGeometry(0.18, 12)), new THREE.MeshBasicMaterial({ color: 0xffcc66, side: THREE.DoubleSide }));
+      win.position.set(ex + (ex < cx ? -0.01 : 0.01), base + 0.4, cz);
+      win.rotation.y = Math.PI / 2;
+      roof.add(win);
+    }
+    // sija po kraigu ir kaminas
+    const beam = H.mesh(new THREE.BoxGeometry(W2 + 0.2, 0.16, 0.16), woodM);
+    beam.position.set(cx, base + rise - 0.05, cz);
+    const chim = H.mesh(new THREE.BoxGeometry(0.45, 1.1, 0.45), H.mat(0x8e3b2c, { flat: true }));
+    chim.position.set(cx + W2 * 0.25, base + rise + 0.05, cz - 0.4);
+    const chimSnow = H.mesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), snowM);
+    chimSnow.position.set(chim.position.x, chim.position.y + 0.6, chim.position.z);
+    roof.add(beam, chim, chimSnow);
+    // šilta šviesa trobelėje
+    const warm = new THREE.PointLight(0xffb45a, 0.9, 4.5, 1.5);
+    warm.position.set(cx, th.wallH, cz);
+    roof.add(warm);
+    const lampGlow = H.glow(0xffc27a, 1.2, 0.6);
+    lampGlow.position.set(cx, base - 0.2, cz);
+    roof.add(lampGlow);
+    levelGroup.add(roof);
+  }
+
+  // Olos lubos su stalaktitais
+  function buildCaveCeiling(th, COLS, ROWS, rnd) {
+    const h = th.wallH + 0.35;
+    const g = H.jitter(new THREE.PlaneGeometry(COLS + 8, ROWS + 8, COLS + 8, ROWS + 8), 0.35, 12);
+    const ceil = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1b1e2c, roughness: 1, flatShading: true, side: THREE.DoubleSide }));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(COLS / 2, h, ROWS / 2);
+    levelGroup.add(ceil);
+    const places = [];
+    for (let i = 0; i < 160; i++) places.push({ x: rnd() * COLS, y: h, z: rnd() * ROWS, ry: rnd() * 6, s: 0.4 + rnd() * 0.9 });
+    M.instanced([{ g: H.geo('stalactite', () => H.jitter(new THREE.ConeGeometry(0.16, 0.8, 6), 0.05, 3)), m: H.mat(0x262a3c, { flat: true }), pos: [0, -0.4, 0], rot: [Math.PI, 0, 0], shadow: false }], places, levelGroup);
+    const drips = places.filter((_, i) => i % 9 === 0).map((p) => ({ ...p, s: 1 }));
+    M.instanced([{ g: H.geo('cavecry', () => new THREE.OctahedronGeometry(0.07, 0)), m: H.mat(0x7fe0ff, { emissive: 0x2aa0ff, ei: 1 }), pos: [0, -0.15, 0], scale: [1, 2.2, 1], shadow: false }], drips, levelGroup);
   }
 
   function isBridge(c) { return c === 'b' || c === 'x'; }
@@ -613,7 +697,7 @@
 
     // dangus juda kartu su kamera (kaip dangaus kupolas)
     sky.position.set(px, 0, pz);
-    sky.visible = mode !== 'top';
+    sky.visible = sky.userData.outdoor !== false; // oloje – lubos, ne dangus
     if (sky.visible) {
       const a = sky.userData.aurora, ap = a.geometry.attributes.position, base = a.userData.base;
       for (let i = 0; i < ap.count; i++) ap.array[i * 3 + 2] = Math.sin(base[i * 3] * 0.06 + game.time * 0.4) * 6;
@@ -643,38 +727,11 @@
       const spread = p.moving && p.sliding ? 0.12 : 0;
       hands.userData.left.position.x -= spread; hands.userData.right.position.x += spread;
       camTarget.set(px, 0, pz);
-    } else if (mode === 'tp') {
-      // iš už nugaros
-      const wantYaw = Math.atan2(face.dx, -face.dy);
-      let dy = wantYaw - camYaw;
-      while (dy > Math.PI) dy -= Math.PI * 2;
-      while (dy < -Math.PI) dy += Math.PI * 2;
-      camYaw += dy * Math.min(1, dt * 5);
-      camera.fov = 60;
-      const fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
-      const k = 1 - Math.exp(-dt * 6);
-      camTarget.x += (px - camTarget.x) * k;
-      camTarget.z += (pz - camTarget.z) * k;
-      camera.position.set(camTarget.x - fx * 2.6, 2.1, camTarget.z - fz * 2.6);
-      if (game.shakeT > 0) camera.position.x += (Math.random() - 0.5) * 0.15;
-      camera.lookAt(camTarget.x + fx * 1.6, 0.5, camTarget.z + fz * 1.6);
-    } else {
-      camera.fov = 50;
-      const k = 1 - Math.exp(-dt * 5);
-      camTarget.x += (px - camTarget.x) * k;
-      camTarget.z += (pz - camTarget.z) * k;
-      camera.position.copy(camTarget).add(CAM_OFFSET);
-      if (game.shakeT > 0) {
-        camera.position.x += (Math.random() - 0.5) * 0.25;
-        camera.position.y += (Math.random() - 0.5) * 0.25;
-      }
-      camera.lookAt(camTarget.x, 0.2, camTarget.z - 0.4);
     }
     camera.updateProjectionMatrix();
 
     // rūkas: pirmuoju asmeniu toliau matosi lauke, o tamsoje – tik žibinto ratas
-    if (mode === 'top') scene.fog.near = th.fog[0], scene.fog.far = th.fog[1];
-    else if (game.level.dark) { scene.fog.near = 1.5; scene.fog.far = game.level.dark * 1.9; }
+    if (game.level.dark) { scene.fog.near = 1.5; scene.fog.far = game.level.dark * 1.9; }
     else { scene.fog.near = 14; scene.fog.far = 60; }
 
     adaptResolution(dt);

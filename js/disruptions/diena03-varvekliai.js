@@ -132,9 +132,24 @@ G.disruptions.register({
       this._arr = this.icicles;
       this._objs = this.icicles.map((ic) => {
         const base = R.tile(ic.x, ic.y);
-        const ledge = R.mesh(R.geo('ledge', () => new THREE.DodecahedronGeometry(0.32, 0)), R.mat(0x8fa6c0, { flat: true, rough: 0.6 }));
-        ledge.scale.set(0.8, 0.35, 0.7);
-        ledge.position.set(base.x, 1.95, base.z - 0.15);
+        // ledinė arka per visą langelį: du stulpai ir skersinis su sniegu,
+        // nuo kurio ir kabo varvekliai (nebe kabo ore)
+        const ledge = new THREE.Group();
+        const iceBlue = R.mat(0x9cc7e0, { flat: true, rough: 0.35 });
+        for (const sx of [-0.44, 0.44]) {
+          const post = R.mesh(R.geo('icpost', () => R.jitter(new THREE.CylinderGeometry(0.07, 0.1, 2.0, 6, 3), 0.03, 4)), iceBlue);
+          post.position.set(sx, 1.0, 0);
+          ledge.add(post);
+        }
+        const beam = R.mesh(R.geo('icbeam', () => R.jitter(new THREE.BoxGeometry(1.05, 0.16, 0.24, 4, 1, 1), 0.03, 5)), iceBlue);
+        beam.position.set(0, 1.98, 0);
+        const cap = R.mesh(R.geo('iccap', () => R.jitter(new THREE.BoxGeometry(1.1, 0.1, 0.3, 5, 1, 1), 0.04, 6)), R.mat(0xf6f9ff, { flat: true }));
+        cap.position.set(0, 2.1, 0);
+        ledge.add(beam, cap);
+        // arka pasukta skersai pagrindinės krypties (kad praeiti būtų po ja)
+        const horiz = '#T'.includes(game.api.tileAt(ic.x, ic.y - 1)) || '#T'.includes(game.api.tileAt(ic.x, ic.y + 1));
+        ledge.rotation.y = horiz ? Math.PI / 2 : 0;
+        ledge.position.set(base.x, 0, base.z);
         const spikes = new THREE.Group();
         const iceM = R.mat(0xdff6ff, { rough: 0.05, metal: 0.1, transparent: true, opacity: 0.9 });
         [[-0.16, 0.5], [0.02, 0.75], [0.18, 0.6], [0.08, 0.42]].forEach(([ox, len], i) => {
@@ -143,7 +158,7 @@ G.disruptions.register({
           c.position.set(ox, -len / 2, (i % 2) * 0.08 - 0.04);
           spikes.add(c);
         });
-        spikes.position.set(base.x, 1.8, base.z);
+        spikes.position.set(base.x, 1.9, base.z);
         const warn = R.decal(0x14305a, 0);
         warn.position.set(base.x, 0.015, base.z);
         const debris = new THREE.Group();
@@ -163,7 +178,7 @@ G.disruptions.register({
       o.spikes.visible = ic.state !== 'gone';
       o.debris.visible = ic.state === 'gone';
       o.spikes.position.x = o.bx;
-      o.spikes.position.y = 1.8;
+      o.spikes.position.y = 1.9;
       o.warn.material.opacity = 0;
       if (ic.state === 'shake') {
         const k = ic.t / this.SHAKE_TIME;
@@ -172,7 +187,7 @@ G.disruptions.register({
         o.warn.scale.setScalar(0.4 + 0.6 * k);
       } else if (ic.state === 'fall') {
         const f = ic.t / this.FALL_TIME;
-        o.spikes.position.y = 1.8 - f * f * 1.75;
+        o.spikes.position.y = 1.9 - f * f * 1.85;
         o.warn.material.opacity = 0.6;
       }
     }
