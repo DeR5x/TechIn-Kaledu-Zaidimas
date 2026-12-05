@@ -14,28 +14,53 @@ G.disruptions.register({
 
   SLOW: 2,           // kiek kartų lėčiau
   warned: false,
+  cache: null,
 
-  // Kur supustyti pusnis: stačiakampiai [x0, y0, x1, y1] kiekvienai zonai.
-  // Pusnis atsiranda tik ant paprasto sniego ('.'), todėl šukių, vartų ir kelio
-  // per ledą ar tiltus ji neužkemša – zonos lieka įveikiamos.
-  drifts: {
-    dirbtuves: [[12, 8, 16, 10]],
-    ezeras:    [[1, 2, 2, 2], [18, 1, 18, 2]],
-    miskas:    [[3, 9, 10, 9], [7, 3, 10, 3], [14, 9, 18, 9]],
-    tiltai:    [[9, 6, 11, 8], [1, 9, 2, 10]],
-    ola:       [[1, 2, 3, 3], [7, 5, 12, 5], [6, 11, 14, 11]],
+  // Kiek pusnių supustyti kiekvienoje zonoje. Vietos parenkamos išbarstytai po visą
+  // zoną (ne vienoje krūvoje): kiekviena nauja pusnis bent per 2 langelius nuo kitų,
+  // o kartais – dviguba ar triguba. Atsitiktinumas „užsėtas“ zonos pavadinimu,
+  // todėl tos pačios zonos pusnys visada tose pačiose vietose (ir prisikėlus).
+  // Pusnis atsiranda tik ant paprasto sniego ('.'): šukių, vartų, ledo ir tiltų
+  // ji neužkemša, todėl zonos lieka įveikiamos.
+  amounts: { dirbtuves: 9, ezeras: 4, miskas: 12, tiltai: 7, ola: 10 },
+
+  rng(seed) { let x = seed; return () => (x = (x * 9301 + 49297) % 233280) / 233280; },
+
+  pickSpots(game, level) {
+    const rnd = this.rng([...level.id].reduce((a, c) => a + c.charCodeAt(0) * 31, 7));
+    const p = game.player;
+    const free = [];
+    for (let y = 1; y < game.ROWS - 1; y++) for (let x = 1; x < game.COLS - 1; x++) {
+      if (game.api.tileAt(x, y) !== '.') continue;
+      if (Math.abs(x - p.startX) + Math.abs(y - p.startY) < 2) continue; // ne ant starto
+      free.push([x, y]);
+    }
+    // sumaišome (Fisher–Yates)
+    for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
+    const chosen = [];
+    const far = (x, y) => chosen.every(([cx, cy]) => Math.max(Math.abs(cx - x), Math.abs(cy - y)) >= 2);
+    const want = this.amounts[level.id] || 6;
+    for (const [x, y] of free) {
+      if (chosen.length >= want) break;
+      if (!far(x, y)) continue;
+      chosen.push([x, y]);
+      // kartais pusnis ilgesnė – supustyta į šoną
+      if (rnd() < 0.35) {
+        const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][Math.floor(rnd() * 4)];
+        if (game.api.tileAt(x + dx, y + dy) === '.') chosen.push([x + dx, y + dy]);
+      }
+    }
+    return chosen;
   },
 
   init() { this.warned = false; },
 
   levelStart(game, level) {
-    for (const [x0, y0, x1, y1] of this.drifts[level.id] || []) {
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const p = game.player;
-          if (game.api.tileAt(x, y) === '.' && !(p.x === x && p.y === y)) game.api.setTile(x, y, 'd');
-        }
-      }
+    if (!this.cache) this.cache = {};
+    if (!this.cache[level.id]) this.cache[level.id] = this.pickSpots(game, level);
+    const p = game.player;
+    for (const [x, y] of this.cache[level.id]) {
+      if (game.api.tileAt(x, y) === '.' && !(p.x === x && p.y === y)) game.api.setTile(x, y, 'd');
     }
   },
 
