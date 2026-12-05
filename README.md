@@ -12,6 +12,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 
 | | |
 |---|---|
+| ![Pirmuoju asmeniu](docs/ekranai/pirmuoju-asmeniu.jpg) | ![Ežeras pirmuoju asmeniu](docs/ekranai/ezeras-pirmuoju-asmeniu.jpg) |
 | ![Įžanga](docs/ekranai/izanga.jpg) | ![Dirbtuvės](docs/ekranai/dirbtuves-3d.jpg) |
 | ![Ledo tiltai](docs/ekranai/tiltai-3d.jpg) | ![Altorius](docs/ekranai/altorius-3d.jpg) |
 | ![Pabaiga](docs/ekranai/pabaiga.jpg) | ![Spindulys į Ledinį kalną](docs/ekranai/spindulys.jpg) |
@@ -21,7 +22,8 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 - **Istorija su paslaptimi:** kino įžanga, kurioje žvaigždė sudūžta į 12 šukių. Toliau seka 12 atsiminimų, kurie po truputį atskleidžia Kalėdų Senelio paslaptį, ir dvi skirtingos pabaigos (spėjai arba nespėjai).
 - **5 zonos su skirtingomis mechanikomis:** dirbtuvės, Užšalęs ežeras (slydimas), Užburtas eglių miškas (tamsa ir šešėliai), Griūvantys ledo tiltai (galvosūkis) ir Grinčo ola (viskas kartu).
 - **Grinčo trukdžiai:** po vieną kiekvieną dieną, kiekvienas atskirame faile ir atskirame commit'e (žr. lentelę žemiau).
-- **3D variklis (Three.js):** detalūs modeliai, šešėliai, šviesos, banguojantis vanduo, sniegas, šiaurės pašvaistė ir kino scenos. Yra ir 2D režimas.
+- **Žaidimas pirmuoju asmeniu (3D):** vaikštai elfo akimis tarp rąstų tvorų, eglių ir olos uolų. Matai savo pirštines, o tamsoje – žibintą. Viršuje rodomas minižemėlapis. Yra ir kamera iš už nugaros, vaizdas iš viršaus bei 2D režimas.
+- **3D variklis (Three.js):** detalūs modeliai, šešėliai, šviesos, banguojantis vanduo, sniegas, žvaigždėtas dangus su mėnuliu, šiaurės pašvaiste ir kalnais, kino scenos.
 - **Pilnas žaidimo apvalkalas:** pagrindinis meniu, nustatymai, pauzės meniu ir automatinis išsaugojimas („Tęsti“).
 - **Garsai ir muzika:** viskas sugeneruota naršyklėje, be jokių atsisiųstų failų.
 - **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti.
@@ -40,7 +42,9 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 
 | Veiksmas | Klaviatūra | Pelė / telefonas |
 |---|---|---|
-| Eiti | Rodyklės arba W A S D | ▲ ◀ ▶ ▼ |
+| Eiti (pirmuoju asmeniu) | ▲ / W – pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti | ▲ ▼ ◀ ▶ |
+| Eiti (kitos kameros, 2D) | Rodyklės arba W A S D – į tą pusę | ▲ ◀ ▶ ▼ |
+| Keisti kamerą (pirmuoju asmeniu / iš už nugaros / iš viršaus) | C | 📷 |
 | Kalbėti / tęsti dialogą | Tarpas, Enter arba E | A arba bakstelėti ekraną |
 | Meniu | Rodyklės + Enter, Esc – atgal | Spausti meniu punktą |
 | Pauzė (tęsti, nustatymai, išsaugoti) | P arba Esc | II |
@@ -52,7 +56,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 ## ⚙️ Meniu, nustatymai ir išsaugojimas
 
 - **Pagrindinis meniu** rodomas 3D scenoje: dirbtuvės su stogu, langais, kaminu ir rogėmis, žvaigždės bokštas su besisukančiomis šukėmis, šiaurės pašvaistė ir Ledinis kalnas su šviečiančiu langeliu.
-- **Nustatymai:** garsai, muzika, 3D/2D vaizdas, grafikos kokybė (žema – be šešėlių, silpnesniems telefonams) ir sunkumas:
+- **Nustatymai:** garsai, muzika, 3D/2D vaizdas, kamera, grafikos kokybė (žema – be šešėlių, silpnesniems telefonams) ir sunkumas:
 
   | Sunkumas | Laikas | Bauda |
   |---|---|---|
@@ -85,7 +89,7 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | Diena | Trukdis | Ką pakeitė žaidime | Būsena |
 |---|---|---|---|
 | 1 | Pradinė versija | Istorija, 5 zonos, 12 šukių, laikrodis, garsai | ✅ |
-| 2 | Klampios pusnys | Kiekvienoje zonoje supustytos pusnys: jose elfas juda dvigubai lėčiau ir klimpsta, o šešėliai – ne. Pusnys ir ant šešėlių takų | ✅ |
+| 2 | Klampios pusnys | Po kiekvieną zoną išbarstytos pusnys (pavienės ir ilgesnės, bent per 2 langelius viena nuo kitos): jose elfas juda dvigubai lėčiau ir klimpsta, o šešėliai – ne | ✅ |
 | 3 | Varvekliai | Priartėjus varveklis sudreba, ant žemės atsiranda šešėlis, ir po sekundės jis nukrenta. Pataikius: bauda ir grįžimas į zonos pradžią | ✅ |
 | 4 | Anglių lietus | Kas 10–15 s netoli elfo nukrenta žėruojanti anglis (iš anksto matyti jos šešėlis). Ji sudūžta, ir juodi dūmai ~3 s užtemdo ekraną, o šešėliai ir varvekliai tuo metu veikia toliau | ✅ |
 | 5 | Apversti ženklai | Ant kelių stovi apsukti ženklai. Palietus ženklą, 5 s kairė tampa dešine, o dešinė – kaire (rodomas laikmatis) | ✅ |
@@ -93,7 +97,9 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 
 ## 🧊 3D variklis
 
-- Kamera sklandžiai seka elfą iš viršaus, kad sienos ir eglės neuždengtų kelio.
+- **Pirmuoju asmeniu** kamera yra elfo akių aukštyje. Posūkiai sklandūs, žingsniai siūbuoja, o pusnyje kamera nusileidžia (elfas klimpsta). Sienos aukštesnės už akis, todėl miškas ir ola tampa tikru labirintu. Minižemėlapis tamsiose zonose rodo tik tai, ką jau ištyrinėjai.
+- Galima rinktis ir kamerą **iš už nugaros** arba **iš viršaus**.
+- Danguje matyti žvaigždės, mėnulis ir šiaurės pašvaistė, horizonte – kalnai, o tarp jų – Ledinis kalnas su šviečiančiu langeliu.
 - Kiekvienas langelis turi savo 3D modelį: sniegas, blizgus ledas su įtrūkimais, banguojantis vanduo, tiltai su virvėmis, eglės su sniegu ir žaisliukais, rąstų tvoros, akmenys, samanotos uolos, olos kolonos su šviečiančiais kristalais.
 - Elfas turi rankas, dryžuotas kojines, riestanosius batus, veidą ir ilgą kepurę su varpeliu. Einant jis mosuoja rankomis ir kojomis, o tamsiose zonose neša žibintą.
 - Kalėdų Senelis su akiniais, barzda ir dovanų maišu mojuoja, kol su juo pasikalbi. Grinčo šešėliai turi žalias akis, nagus ir dūmų uodegą.
@@ -101,7 +107,11 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 - Kino scenos (`js/cinematic3d.js`):
   - įžangoje žvaigždė užgęsta ir sudūžta, atsiranda žali pėdsakai ir raštelis ant durų;
   - pabaigoje šukės sugrįžta, Senelis ateina su neatplėštu laišku, spindulys pasiekia Ledinio kalno langelį ir pasipila fejerverkai.
-- Pasikartojantys daiktai piešiami per InstancedMesh, todėl šimtai detalių veikia sklandžiai ir telefone.
+- **Optimizacija:**
+  - pasikartojantys daiktai piešiami per InstancedMesh, todėl šimtai detalių – vos kelios dešimtys piešimo komandų;
+  - automatinė raiška: jei kadrų mažiau nei 40/s, raiška sumažinama, o kai vėl sklandu – grąžinama;
+  - žemos kokybės režimas išjungia šešėlius ir sumažina snaigių kiekį;
+  - vanduo animuojamas tik zonose, kur jis yra.
 - Žaidimo logika vienoda abiem režimais: 3D variklis tik piešia tą pačią būseną kaip 2D. Jei naršyklė nepalaiko WebGL, žaidimas pats lieka 2D.
 
 ## 🧱 Projekto struktūra
