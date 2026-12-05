@@ -81,8 +81,17 @@ G.audio = (function () {
       if (master) master.gain.value = muted ? 0 : 0.45;
       return muted;
     },
+    setMuted(m) {
+      muted = !!m;
+      if (master) master.gain.value = muted ? 0 : 0.45;
+    },
+    musicEnabled: true,
+    setMusic(on) {
+      this.musicEnabled = !!on;
+      if (!on) this.stopMusic(); else this.startMusic();
+    },
     startMusic() {
-      if (musicOn) return;
+      if (musicOn || !this.musicEnabled) return;
       musicOn = true;
       ensure();
       musicTimer = setInterval(musicTick, 320);

@@ -16,6 +16,13 @@
   const RESTART_PENALTY_MIN = 10;        // bauda už zonos pradėjimą iš naujo
   const WALK_TIME = 0.13, SLIDE_TIME = 0.065, ENEMY_STEP = 0.42;
   const TOTAL_SHARDS = 12;
+  // Sunkumo lygiai: kiek realių sekundžių trunka žaidimo minutė ir kokia bauda
+  const DIFFICULTY = {
+    easy:   { label: 'Lengvas',  sec: 2.0, penalty: 10 },
+    normal: { label: 'Normalus', sec: SEC_PER_GAME_MIN, penalty: PENALTY_MIN },
+    hard:   { label: 'Sunkus',   sec: 1.1, penalty: 20 },
+  };
+  const SETTINGS_KEY = 'pavogta-zvaigzde-settings', SAVE_KEY = 'pavogta-zvaigzde-save';
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -43,11 +50,19 @@
     paused: false, ending: null, endingReady: false,
     stats: { falls: 0, caught: 0, restarts: 0 },
     bumpCooldown: 0,
-    view: '3d',                // '3d' arba '2d' (V klavišas)
+    view: '3d',                // '3d' arba '2d' (V klavišas, nustatymai)
     isPlaying() { return this.state === 'play' && !this.dialog && !this.paused; },
   };
   G.game = game;
-  try { game.view = localStorage.getItem('pavogta-zvaigzde-view') || '3d'; } catch (e) { /* nieko */ }
+  game.settings = { sound: true, music: true, view: '3d', quality: 'high', difficulty: 'normal' };
+  try {
+    const saved = localStorage.getItem(SETTINGS_KEY);
+    if (saved) Object.assign(game.settings, JSON.parse(saved));
+    else if (localStorage.getItem('pavogta-zvaigzde-view')) game.settings.view = localStorage.getItem('pavogta-zvaigzde-view');
+  } catch (e) { /* naršyklė neleidžia saugoti – naudojame numatytuosius */ }
+  game.view = game.settings.view;
+  game.menu = null;
+  game.zoneStart = { shards: 0, clock: START_MIN };
 
   // ---------- Pagalbinės funkcijos ----------
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -88,6 +103,7 @@
     respawn: () => respawn(),
     burst: (x, y, color, n) => burst(x, y, color, n),
     loadLevel: (i) => loadLevel(i),   // naudinga testams ir trukdžiams
+    penalty: () => diff().penalty,    // bauda pagal sunkumo lygį (min)
   };
 
   // ---------- Įvestis ----------
@@ -105,6 +121,12 @@
 
   window.addEventListener('keydown', (e) => {
     G.audio.unlock();
+    if (game.menu && !game.dialog) {
+      // meniu valdomas rodyklėmis, Enter ir Esc
+      if (KEY_DIRS[e.code] || ['Space', 'Enter', 'Escape', 'KeyE', 'KeyP'].includes(e.code)) e.preventDefault();
+      menuKey(e.code);
+      return;
+    }
     if (KEY_DIRS[e.code]) { pushDir(e.code); e.preventDefault(); return; }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
       if (!e.repeat) actionQueued = true;
@@ -128,6 +150,7 @@
     const down = (e) => {
       e.preventDefault();
       G.audio.unlock();
+      if (game.menu && !game.dialog) { menuKey(code); return; }
       if (KEY_DIRS[code]) pushDir(code);
       else if (code === 'Action') actionQueued = true;
       else if (code === 'Restart') restartZone();
@@ -141,24 +164,223 @@
     btn.addEventListener('pointerleave', up);
     btn.addEventListener('pointercancel', up);
   });
-  canvas.addEventListener('pointerdown', () => { G.audio.unlock(); actionQueued = true; });
+  // pelė / lietimas: meniu punktų paspaudimas arba dialogo tęsimas
+  function toGame(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  function hitMenu(pt) {
+    const rects = (game.menu && game.menu.rects) || [];
+    for (const r of rects) if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) return r.i;
+    return -1;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    G.audio.unlock();
+    if (game.menu && !game.dialog) {
+      const i = hitMenu(toGame(e));
+      if (i >= 0) { game.menu.sel = i; menuActivate(); }
+      return;
+    }
+    actionQueued = true;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!game.menu || game.dialog) return;
+    const i = hitMenu(toGame(e));
+    if (i >= 0) game.menu.sel = i;
+  });
 
   // ---------- 2D / 3D vaizdas ----------
   function is3d() { return game.view === '3d' && G.render3d && G.render3d.ok; }
   function toggleView() {
     if (!G.render3d || !G.render3d.ok) { toast('3D vaizdas šioje naršyklėje neveikia', '#ffd27a'); return; }
-    game.view = game.view === '3d' ? '2d' : '3d';
-    try { localStorage.setItem('pavogta-zvaigzde-view', game.view); } catch (e) { /* nieko */ }
+    game.view = game.settings.view = game.view === '3d' ? '2d' : '3d';
+    saveSettings();
     toast(game.view === '3d' ? '3D vaizdas (V – perjungti)' : '2D vaizdas (V – perjungti)');
   }
 
   function toggleMute() {
-    const m = G.audio.toggleMute();
-    toast(m ? 'Garsas išjungtas (M)' : 'Garsas įjungtas (M)');
+    game.settings.sound = !game.settings.sound;
+    applySettings();
+    saveSettings();
+    toast(game.settings.sound ? 'Garsas įjungtas (M)' : 'Garsas išjungtas (M)');
   }
   function togglePause() {
-    if (game.state !== 'play') return;
-    game.paused = !game.paused;
+    // įžangą galima praleisti su Esc / P
+    if (game.state === 'intro' && game.dialog) { const d = game.dialog; game.dialog = null; if (d.onClose) d.onClose(); return; }
+    if (game.state !== 'play' || game.dialog) return;
+    if (game.paused) resume(); else pauseMenu();
+  }
+
+  // ---------- Nustatymai ----------
+  function diff() { return DIFFICULTY[game.settings.difficulty] || DIFFICULTY.normal; }
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(game.settings)); } catch (e) { /* nieko */ }
+  }
+  function applySettings() {
+    game.view = game.settings.view;
+    G.audio.setMuted(!game.settings.sound);
+    G.audio.musicEnabled = game.settings.music;
+    if (!game.settings.music) G.audio.stopMusic();
+    if (G.render3d && G.render3d.setQuality) G.render3d.setQuality(game.settings.quality);
+  }
+
+  // ---------- Išsaugojimas (zonos pradžia) ----------
+  function loadSave() {
+    try {
+      const sv = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (sv && sv.v === 1 && G.levels[sv.levelIndex] && sv.levelIndex > 0) return sv;
+    } catch (e) { /* sugadintas įrašas – ignoruojame */ }
+    return null;
+  }
+  function writeSave() {
+    if (game.levelIndex < 1) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        v: 1, levelIndex: game.levelIndex, shards: game.zoneStart.shards, clock: game.zoneStart.clock,
+        stats: game.stats, difficulty: game.settings.difficulty,
+      }));
+    } catch (e) { /* nieko */ }
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* nieko */ } }
+
+  // ---------- Meniu ----------
+  // Meniu: { title, lines, items: [{ label, value(), act(), cycle(dir), hidden }], back(), top }
+  function openMenu(m) {
+    game.menu = Object.assign({ sel: 0 }, m);
+    dirStack.length = 0;
+  }
+  function closeMenu() { game.menu = null; }
+  function menuItems() { return game.menu ? game.menu.items.filter(it => !it.hidden) : []; }
+  function menuMove(d) {
+    const n = menuItems().length;
+    if (!n) return;
+    game.menu.sel = (game.menu.sel + d + n) % n;
+    sfx.talk();
+  }
+  function menuActivate(dir) {
+    const it = menuItems()[game.menu.sel];
+    if (!it) return;
+    sfx.step();
+    if (it.cycle) it.cycle(dir || 1);
+    else if (it.act) it.act();
+  }
+  function menuKey(code) {
+    if (!game.menu) return;
+    if (code === 'ArrowUp' || code === 'KeyW') menuMove(-1);
+    else if (code === 'ArrowDown' || code === 'KeyS') menuMove(1);
+    else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowRight' || code === 'KeyD') {
+      const it = menuItems()[game.menu.sel];
+      if (it && it.cycle) { sfx.step(); it.cycle(code === 'ArrowLeft' || code === 'KeyA' ? -1 : 1); }
+    } else if (code === 'Enter' || code === 'Space' || code === 'KeyE' || code === 'Action') menuActivate();
+    else if ((code === 'Escape' || code === 'KeyP' || code === 'Pause') && game.menu.back) game.menu.back();
+    else if (code === 'KeyM' || code === 'Mute') toggleMute();
+    else if (code === 'KeyV' || code === 'View') toggleView();
+  }
+
+  function mainMenu() {
+    const sv = loadSave();
+    openMenu({
+      id: 'main', top: 166,
+      items: [
+        { label: 'Naujas žaidimas', act: newGame },
+        {
+          label: sv ? `Tęsti: ${G.levels[sv.levelIndex].name} · ${sv.shards}/${TOTAL_SHARDS} · ${formatClock(sv.clock)}` : 'Tęsti',
+          hidden: !sv, act: continueGame,
+        },
+        { label: 'Nustatymai', act: () => settingsMenu(mainMenu, true) },
+        { label: 'Kaip žaisti', act: howToMenu },
+        { label: `Grinčo trukdžiai (${G.disruptions.active().length})`, act: disruptionsMenu },
+      ],
+    });
+  }
+
+  function settingsMenu(back, canChangeDifficulty) {
+    const st = game.settings;
+    const order = ['easy', 'normal', 'hard'];
+    openMenu({
+      title: 'Nustatymai', back,
+      lines: ['Lengvas: laikas eina lėčiau, bauda 10 min. Normalus: bauda 15 min. Sunkus: laikas bėga greičiau, bauda 20 min.'],
+      items: [
+        { label: 'Garsai', value: () => (st.sound ? 'Įjungti' : 'Išjungti'), cycle: () => { st.sound = !st.sound; applySettings(); saveSettings(); } },
+        {
+          label: 'Muzika', value: () => (st.music ? 'Įjungta' : 'Išjungta'),
+          cycle: () => { st.music = !st.music; saveSettings(); G.audio.setMusic(st.music); },
+        },
+        { label: 'Vaizdas', value: () => (game.view === '3d' ? '3D' : '2D'), cycle: () => toggleView() },
+        {
+          label: 'Grafikos kokybė', value: () => (st.quality === 'high' ? 'Aukšta' : 'Žema (greitesnė)'),
+          cycle: () => { st.quality = st.quality === 'high' ? 'low' : 'high'; applySettings(); saveSettings(); },
+        },
+        {
+          label: 'Sunkumas', value: () => diff().label + (canChangeDifficulty ? '' : ' 🔒'),
+          cycle: (d) => {
+            if (!canChangeDifficulty) { toast('Sunkumą galima keisti tik prieš pradedant žaidimą', '#ffd27a'); return; }
+            const i = order.indexOf(st.difficulty);
+            st.difficulty = order[(i + (d || 1) + order.length) % order.length];
+            saveSettings();
+          },
+        },
+        { label: 'Atgal', act: back },
+      ],
+    });
+  }
+
+  function howToMenu() {
+    openMenu({
+      title: 'Kaip žaisti', back: mainMenu,
+      lines: [
+        'Surink 12 žvaigždės šukių ir sunešk jas prie altoriaus Grinčo oloje iki Kūčių vidurnakčio.',
+        'Rodyklės / WASD – eiti. Tarpas / Enter – kalbėti. R – zona iš naujo. P / Esc – pauzė. M – garsas. V – 2D/3D.',
+        'Ant ledo slysti, kol atsitrenki. Tiltai lūžta, kai nuo jų nulipi. Tamsoje saugokis šešėlių.',
+        'Įkritus ar pagavus šešėliui – bauda ir grįžimas į zonos pradžią. Surinktos šukės lieka.',
+        'Žaidimas išsaugomas kiekvienos zonos pradžioje – meniu gali spausti „Tęsti“.',
+      ],
+      items: [{ label: 'Atgal', act: mainMenu }],
+    });
+  }
+
+  function disruptionsMenu() {
+    const list = G.disruptions.active();
+    openMenu({
+      title: 'Grinčo trukdžiai', back: mainMenu,
+      lines: list.length ? list.map(d => `Gruodžio ${d.day} d. – ${d.name}: ${d.description || ''}`) : ['Kol kas ramu...'],
+      items: [{ label: 'Atgal', act: mainMenu }],
+    });
+  }
+
+  function pauseMenu() {
+    game.paused = true;
+    openMenu({
+      title: 'Pauzė', back: resume,
+      items: [
+        { label: 'Tęsti', act: resume },
+        { label: 'Nustatymai', act: () => settingsMenu(pauseMenu, false) },
+        { label: `Pradėti zoną iš naujo (−${RESTART_PENALTY_MIN} min)`, hidden: !game.level || game.level.theme === 'hub', act: () => { resume(); restartZone(); } },
+        { label: 'Išsaugoti ir išeiti į meniu', act: saveAndQuit },
+      ],
+    });
+  }
+  function resume() { closeMenu(); game.paused = false; dirStack.length = 0; }
+  function saveAndQuit() {
+    writeSave();
+    G.audio.stopMusic();
+    toTitle();
+    if (game.levelIndex > 0) toast('Išsaugota: tęsi nuo šios zonos pradžios', '#a8ffb0');
+  }
+  function toTitle() {
+    game.state = 'title';
+    game.paused = false;
+    game.dialog = null;
+    mainMenu();
+  }
+  function endMenu() {
+    openMenu({
+      id: 'end', top: 300,
+      items: [
+        { label: 'Žaisti dar kartą', act: newGame },
+        { label: 'Į pagrindinį meniu', act: toTitle },
+      ],
+    });
   }
 
   // ---------- Pranešimai, dalelės ----------
@@ -179,11 +401,12 @@
 
   // ---------- Dialogai ----------
   function showDialog(pages, onClose) {
-    game.dialog = { pages, i: 0, shown: 0, onClose };
+    game.dialog = { pages, i: 0, shown: 0, t: 0, onClose };
   }
   function updateDialog(dt) {
     const d = game.dialog;
     const page = d.pages[d.i];
+    d.t += dt;
     const before = Math.floor(d.shown);
     d.shown = Math.min(page.text.length, d.shown + dt * 55);
     if (Math.floor(d.shown) !== before && Math.floor(d.shown) % 3 === 0) sfx.talk();
@@ -191,6 +414,7 @@
       if (d.shown < page.text.length) { d.shown = page.text.length; return; }
       d.i++;
       d.shown = 0;
+      d.t = 0;
       if (d.i >= d.pages.length) {
         game.dialog = null;
         dirStack.length = 0;
@@ -259,6 +483,8 @@
     const next = game.levelIndex + 1;
     if (next >= G.levels.length) return;
     loadLevel(next);
+    game.zoneStart = { shards: game.shards, clock: game.clock };
+    writeSave();
     const lvl = game.level;
     showDialog([{ who: lvl.name, text: lvl.hint || '' }]);
   }
@@ -339,7 +565,7 @@
     game.stats.falls++;
     game.api.shake(0.3);
     toast(S.fell, '#8fd3ff');
-    addPenalty(PENALTY_MIN);
+    addPenalty(diff().penalty);
     G.disruptions.call('onFall', game);
     respawn();
   }
@@ -350,7 +576,7 @@
     game.api.shake(0.4);
     game.api.flash('120,40,160', 0.4);
     toast(S.caught, '#d9a8ff');
-    addPenalty(PENALTY_MIN);
+    addPenalty(diff().penalty);
     G.disruptions.call('onCaught', game);
     respawn();
   }
@@ -422,16 +648,48 @@
   }
 
   // ---------- Žaidimo eiga ----------
-  function startGame() {
+  function resetRun() {
     Object.assign(game, {
       shards: 0, clock: START_MIN, talkedToSanta: false, ending: null, endingReady: false,
-      paused: false, stats: { falls: 0, caught: 0, restarts: 0 }, toasts: [],
+      paused: false, stats: { falls: 0, caught: 0, restarts: 0 }, toasts: [], dialog: null,
     });
+    game.zoneStart = { shards: 0, clock: START_MIN };
+    dirStack.length = 0;
+  }
+
+  // Naujas žaidimas: kino įžanga (žvaigždė sudūžta), tada dirbtuvės
+  function newGame() {
+    resetRun();
+    clearSave();
+    closeMenu();
+    game.state = 'intro';
+    G.audio.startMusic();
+    showDialog(S.intro, startPlay);
+  }
+  function startPlay() {
     game.state = 'play';
     loadLevel(0);
-    G.audio.startMusic();
-    showDialog(S.intro, () => toast('Eik pasikalbėti su Kalėdų Seneliu (trobelė kiemo viduryje).', '#ffd27a'));
+    toast('Eik pasikalbėti su Kalėdų Seneliu (trobelė kiemo viduryje).', '#ffd27a');
   }
+  function continueGame() {
+    const sv = loadSave();
+    if (!sv) return;
+    resetRun();
+    closeMenu();
+    if (sv.difficulty && DIFFICULTY[sv.difficulty]) game.settings.difficulty = sv.difficulty;
+    game.shards = sv.shards;
+    game.clock = sv.clock;
+    if (sv.stats) game.stats = sv.stats;
+    game.talkedToSanta = true;
+    game.state = 'play';
+    loadLevel(sv.levelIndex);
+    game.zoneStart = { shards: sv.shards, clock: sv.clock };
+    G.audio.startMusic();
+    showDialog([{ who: game.level.name, text: 'Tęsiame nuo zonos pradžios. ' + (game.level.hint || '') }]);
+  }
+  // senas pavadinimas (testams ir atgaliniam suderinamumui)
+  function startGame() { newGame(); }
+  game.api.newGame = newGame;
 
   function win() {
     game.state = 'ending';
@@ -444,14 +702,16 @@
       if (left > best) localStorage.setItem('pavogta-zvaigzde-best', String(left));
     } catch (e) { /* naršyklė neleidžia saugoti – nieko tokio */ }
     G.disruptions.call('onWin', game);
-    showDialog(S.winEnding, () => { game.endingReady = true; });
+    clearSave();
+    showDialog(S.winEnding, () => { game.endingReady = true; endMenu(); });
   }
 
   function lose() {
     game.state = 'ending';
     game.ending = 'lose';
     sfx.lose();
-    showDialog(S.loseEnding, () => { game.endingReady = true; });
+    clearSave();
+    showDialog(S.loseEnding, () => { game.endingReady = true; endMenu(); });
   }
 
   function update(dt) {
@@ -466,14 +726,13 @@
     game.toasts = game.toasts.filter(t => t.t < t.life);
 
     if (game.dialog) { updateDialog(dt); return; }
-
-    if (game.state === 'title') { if (consumeAction()) startGame(); return; }
-    if (game.state === 'ending') { if (consumeAction() && game.endingReady) startGame(); return; }
-    if (game.paused) { if (consumeAction()) game.paused = false; return; }
+    if (game.menu) { actionQueued = false; return; }      // meniu turi savo valdymą
+    if (game.state !== 'play') { actionQueued = false; return; }
+    if (game.paused) return;
 
     if (game.level.clock) {
       const before = Math.floor(game.clock);
-      game.clock += dt / SEC_PER_GAME_MIN;
+      game.clock += dt / diff().sec;
       if (END_MIN - game.clock < 30 && Math.floor(game.clock) !== before) sfx.tick();
       if (game.clock >= END_MIN) { game.clock = END_MIN; lose(); return; }
     }
@@ -996,14 +1255,13 @@
     ctx.fillRect(357, H - 140, 6, 6);
   }
 
-  function drawTitle() {
-    drawSky();
-    drawSnow();
-    // sudaužyta žvaigždė
-    const cx = W / 2, cy = 120;
+  function cine() { return is3d() && G.render3d.renderCinematic; }
+
+  // 2D atsarginis fonas: dangus ir besisukančios šukės
+  function drawShardRing(cx, cy, spread) {
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2 + game.time * 0.2;
-      const r = 30 + Math.sin(game.time + i) * 4;
+      const r = spread + Math.sin(game.time + i) * 4;
       ctx.save();
       ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8);
       ctx.rotate(a + game.time);
@@ -1011,76 +1269,145 @@
       ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4, 0); ctx.lineTo(1, 6); ctx.lineTo(-4, 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  function drawTitle() {
+    const c = cine();
+    if (c) G.render3d.renderCinematic(game, 'title', 0);
+    else { drawSky(); drawSnow(); drawShardRing(W / 2, 62, 26); }
+    const cx = W / 2;
+    // šešėlis po tekstu, kad būtų įskaitoma ant 3D scenos
+    const g = ctx.createLinearGradient(0, 70, 0, 170);
+    g.addColorStop(0, 'rgba(4,8,24,0)'); g.addColorStop(0.5, 'rgba(4,8,24,0.55)'); g.addColorStop(1, 'rgba(4,8,24,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 70, W, 100);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold 44px ${FONT}`;
-    ctx.fillText(S.title, cx, 215);
+    ctx.font = `bold 46px ${FONT}`;
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.strokeText(S.title, cx, 128);
+    const tg = ctx.createLinearGradient(0, 95, 0, 135);
+    tg.addColorStop(0, '#fff6d0'); tg.addColorStop(1, '#ffd24a');
+    ctx.fillStyle = tg;
+    ctx.fillText(S.title, cx, 128);
     ctx.font = `16px ${FONT}`;
-    ctx.fillStyle = '#cfe3ff';
-    ctx.fillText(S.subtitle, cx, 242);
-    if (Math.floor(game.time * 1.5) % 2) {
-      ctx.font = `bold 17px ${FONT}`;
-      ctx.fillStyle = '#ffd24a';
-      ctx.fillText('Spausk ENTER arba bakstelėk ekraną', cx, 290);
-    }
-    ctx.font = `13px ${FONT}`;
-    ctx.fillStyle = '#9fb3d9';
-    ctx.fillText('Rodyklės / WASD – eiti · Tarpas – kalbėti · R – iš naujo · M – garsas · P – pauzė · V – 2D/3D', cx, 322);
-    const active = G.disruptions.active();
-    ctx.fillStyle = '#a8ffb0';
-    ctx.fillText(active.length
-      ? `Grinčo trukdžiai (${active.length}): ` + active.map(d => d.name).join(', ')
-      : 'Grinčo trukdžių dar nėra... kol kas.', cx, 348);
+    ctx.fillStyle = '#e3ecff';
+    ctx.fillText(S.subtitle, cx, 153);
+    const fg = ctx.createLinearGradient(0, H - 48, 0, H);
+    fg.addColorStop(0, 'rgba(4,8,24,0)'); fg.addColorStop(1, 'rgba(4,8,24,0.8)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, H - 48, W, 48);
+    ctx.font = `12px ${FONT}`;
+    ctx.fillStyle = 'rgba(220,230,255,0.9)';
     try {
       const best = Number(localStorage.getItem('pavogta-zvaigzde-best') || -1);
-      if (best >= 0) { ctx.fillStyle = '#ffe9a8'; ctx.fillText(`Geriausias rezultatas: suspėta likus ${best} min iki vidurnakčio`, cx, 372); }
+      if (best >= 0) ctx.fillText(`Geriausias rezultatas: suspėta likus ${best} min iki vidurnakčio`, cx, H - 26);
     } catch (e) { /* nieko */ }
+    ctx.fillText(`Sunkumas: ${diff().label} · ${game.view === '3d' ? '3D' : '2D'} · rodyklės + Enter arba pelė`, cx, H - 10);
+  }
+
+  function drawIntroBackground() {
+    if (cine()) G.render3d.renderCinematic(game, 'intro', game.dialog ? game.dialog.i : 9);
+    else { drawSky(); drawSnow(); drawShardRing(W / 2, 110, 30 + (game.dialog ? game.dialog.i * 40 : 0)); }
+    ctx.textAlign = 'right';
+    ctx.font = `12px ${FONT}`;
+    ctx.fillStyle = 'rgba(220,230,255,0.75)';
+    ctx.fillText('Esc / II – praleisti įžangą', W - 12, 20);
   }
 
   function drawEnding() {
-    drawSky();
-    drawSnow();
+    const c = cine();
+    const page = game.dialog ? game.dialog.i : 99;
+    if (c) G.render3d.renderCinematic(game, game.ending, page);
+    if (game.dialog) { if (!c) { drawSky(); drawSnow(); } return; }
     const cx = W / 2;
     ctx.textAlign = 'center';
+    if (!c) {
+      drawSky();
+      drawSnow();
+    }
+    // tamsus pagrindas po tekstu
+    ctx.fillStyle = 'rgba(4,8,24,0.6)';
+    ctx.fillRect(0, 160, W, 120);
     if (game.ending === 'win') {
-      const pulse = 1 + Math.sin(game.time * 2) * 0.06;
-      const g = ctx.createRadialGradient(cx, 110, 5, cx, 110, 90);
-      g.addColorStop(0, 'rgba(255,240,160,0.8)');
-      g.addColorStop(1, 'rgba(255,220,80,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - 100, 10, 200, 200);
-      // žvaigždės spindulys pagaliau krinta ir ant Ledinio kalno
-      const ray = ctx.createLinearGradient(cx, 110, 360, H - 140);
-      ray.addColorStop(0, 'rgba(255,240,160,0.35)');
-      ray.addColorStop(1, 'rgba(255,240,160,0.05)');
-      ctx.fillStyle = ray;
-      ctx.beginPath(); ctx.moveTo(cx - 6, 110); ctx.lineTo(cx + 6, 110); ctx.lineTo(380, H - 120); ctx.lineTo(340, H - 120); ctx.fill();
-      drawStarShape(cx, 110, 42 * pulse, 18 * pulse, 0);
-      ctx.fillStyle = '#ffe066'; ctx.fill();
+      if (!c) {
+        const pulse = 1 + Math.sin(game.time * 2) * 0.06;
+        const g = ctx.createRadialGradient(cx, 90, 5, cx, 90, 80);
+        g.addColorStop(0, 'rgba(255,240,160,0.8)');
+        g.addColorStop(1, 'rgba(255,220,80,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - 100, 0, 200, 180);
+        drawStarShape(cx, 90, 38 * pulse, 16 * pulse, 0);
+        ctx.fillStyle = '#ffe066'; ctx.fill();
+      }
       ctx.fillStyle = '#fff';
       ctx.font = `bold 36px ${FONT}`;
-      ctx.fillText('Kalėdos išgelbėtos!', cx, 200);
+      ctx.fillText('Kalėdos išgelbėtos!', cx, 202);
       ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#cfe3ff';
       const left = Math.max(0, Math.floor(END_MIN - game.clock));
-      ctx.fillText(`Žvaigždė sulipdyta ${formatClock(game.clock)} – likus ${left} min iki vidurnakčio`, cx, 232);
+      ctx.fillText(`Žvaigždė sulipdyta ${formatClock(game.clock)} – likus ${left} min iki vidurnakčio`, cx, 230);
     } else {
       ctx.fillStyle = '#fff';
       ctx.font = `bold 36px ${FONT}`;
-      ctx.fillText('Nespėjai...', cx, 170);
+      ctx.fillText('Nespėjai...', cx, 202);
       ctx.font = `16px ${FONT}`;
       ctx.fillStyle = '#cfe3ff';
-      ctx.fillText(`Surinkta šukių: ${game.shards}/${TOTAL_SHARDS}`, cx, 204);
+      ctx.fillText(`Surinkta šukių: ${game.shards}/${TOTAL_SHARDS}`, cx, 230);
     }
     ctx.fillStyle = '#9fb3d9';
     ctx.font = `14px ${FONT}`;
-    const s = game.stats;
-    ctx.fillText(`Įkritimai: ${s.falls} · Pagavo šešėliai: ${s.caught} · Zonos iš naujo: ${s.restarts}`, cx, 262);
-    if (game.endingReady && Math.floor(game.time * 1.5) % 2) {
-      ctx.font = `bold 17px ${FONT}`;
+    const st = game.stats;
+    ctx.fillText(`Įkritimai: ${st.falls} · Pagavo šešėliai: ${st.caught} · Zonos iš naujo: ${st.restarts} · ${diff().label}`, cx, 258);
+  }
+
+  // Meniu piešimas (ir paspaudimų zonos pelei / lietimui)
+  function drawMenu() {
+    const m = game.menu;
+    const items = menuItems();
+    const w = 470, itemH = 30, lineH = 19, pad = 16;
+    ctx.font = `14px ${FONT}`;
+    const lines = (m.lines || []).flatMap(l => wrapText(l, w - pad * 2));
+    const h = (m.title ? 44 : 12) + lines.length * lineH + (lines.length ? 10 : 0) + items.length * itemH + 12;
+    const x = W / 2 - w / 2;
+    const y = m.top != null ? m.top : Math.max(34, H / 2 - h / 2);
+    ctx.fillStyle = 'rgba(8,12,34,0.9)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#d9b44a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    let cy = y + 12;
+    if (m.title) {
+      ctx.textAlign = 'center';
+      ctx.font = `bold 20px ${FONT}`;
       ctx.fillStyle = '#ffd24a';
-      ctx.fillText('ENTER – žaisti dar kartą', cx, 310);
+      ctx.fillText(m.title, W / 2, y + 30);
+      cy = y + 44;
     }
+    ctx.textAlign = 'left';
+    ctx.font = `14px ${FONT}`;
+    ctx.fillStyle = '#dbe6ff';
+    for (const l of lines) { ctx.fillText(l, x + pad, cy + 14); cy += lineH; }
+    if (lines.length) cy += 10;
+    m.rects = [];
+    items.forEach((it, i) => {
+      const ry = cy + i * itemH;
+      const sel = i === m.sel;
+      if (sel) {
+        ctx.fillStyle = 'rgba(217,180,74,0.22)';
+        ctx.fillRect(x + 8, ry + 2, w - 16, itemH - 4);
+      }
+      ctx.font = `${sel ? 'bold ' : ''}15px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = sel ? '#ffd24a' : '#f2f5ff';
+      const label = typeof it.label === 'function' ? it.label() : it.label;
+      ctx.fillText((sel ? '▶ ' : '   ') + label, x + pad, ry + 20);
+      if (it.value) {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = sel ? '#ffe9a8' : '#a9bbdf';
+        ctx.fillText(`◀ ${it.value()} ▶`, x + w - pad, ry + 20);
+      }
+      m.rects.push({ x: x + 8, y: ry, w: w - 16, h: itemH, i });
+    });
   }
 
   function render() {
@@ -1088,7 +1415,8 @@
     ctx.clearRect(0, 0, W, H);
 
     if (game.state === 'title') { drawTitle(); }
-    else if (game.state === 'ending' && !game.dialog) { drawEnding(); }
+    else if (game.state === 'intro') { drawIntroBackground(); }
+    else if (game.state === 'ending') { drawEnding(); }
     else {
       if (is3d()) {
         // 3D pasaulis piešiamas atskiroje WebGL drobėje (js/render3d.js),
@@ -1117,23 +1445,19 @@
       // ekrano efektai abiem režimais (pvz. anglių dūmai)
       G.disruptions.call('drawScreen', game, ctx);
       drawHUD();
-      drawToasts();
       if (game.paused) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
         ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.font = `bold 32px ${FONT}`;
-        ctx.fillText('Pauzė', W / 2, H / 2);
-        ctx.font = `14px ${FONT}`;
-        ctx.fillText('P arba Enter – tęsti', W / 2, H / 2 + 28);
       }
     }
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    drawToasts();
     if (game.flashT > 0) {
       ctx.fillStyle = `rgba(${game.flashColor},${Math.min(0.6, game.flashT)})`;
       ctx.fillRect(0, 0, W, H);
     }
     if (game.dialog) drawDialog();
+    else if (game.menu) drawMenu();
     G.disruptions.call('drawOverlay', game, ctx);
   }
 
@@ -1148,5 +1472,7 @@
   }
 
   G.disruptions.call('init', game);
+  applySettings();
+  mainMenu();
   requestAnimationFrame(frame);
 })();

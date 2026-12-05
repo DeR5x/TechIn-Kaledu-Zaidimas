@@ -4,7 +4,7 @@
  * „Grinčas apkalė uolas aštriais varvekliais.“
  * Kai elfas priartėja (stovi greta, ir įstrižai), varveklis sudreba,
  * ant žemės atsiranda šešėlis, o po sekundės varveklis nukrenta.
- * Jei elfas tuo metu stovi po juo – bauda 15 min ir grįžimas į zonos pradžią.
+ * Jei elfas tuo metu stovi po juo – bauda (pagal sunkumą, 10–20 min) ir grįžimas į zonos pradžią.
  * Nukritęs varveklis sudūžta; zoną pradėjus iš naujo, jie vėl kabo.
  */
 G.disruptions.register({
@@ -75,7 +75,7 @@ G.disruptions.register({
     game.api.shake(0.4);
     game.api.flash('190,230,255', 0.4);
     game.api.toast('Bumpt! Varveklis nukrito ant galvos. Grįžti į zonos pradžią.', '#bfe9ff');
-    game.api.addPenalty(this.PENALTY);
+    game.api.addPenalty(game.api.penalty ? game.api.penalty() : this.PENALTY);
     game.api.respawn(); // iš naujo pakabina ir varveklius
   },
 
