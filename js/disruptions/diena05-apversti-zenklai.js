@@ -105,4 +105,60 @@ G.disruptions.register({
     ctx.textAlign = 'center';
     ctx.fillText('⇄', px, py - 33);
   },
+
+  // 3D režime laikmatis rodomas ekrano viršuje
+  drawScreen(game, ctx) {
+    if (this.reversed <= 0 || game.state !== 'play' || !game.api.is3d()) return;
+    const w = 200, x = game.W / 2 - w / 2, y = 34;
+    ctx.fillStyle = 'rgba(25,10,40,0.85)';
+    ctx.fillRect(x, y, w, 26);
+    ctx.fillStyle = '#c77dff';
+    ctx.fillRect(x, y + 22, w * this.reversed / this.DURATION, 4);
+    ctx.fillStyle = '#f2e3ff';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`⇄ Kairė ↔ dešinė  ${this.reversed.toFixed(1)} s`, game.W / 2, y + 16);
+  },
+
+  // ---------- 3D ----------
+  scene3d(game, R) {
+    const THREE = R.THREE;
+    if (this._key !== R.gridKey || this._arr !== this.signs) {
+      this._key = R.gridKey;
+      this._arr = this.signs;
+      const arrow = new THREE.Shape();
+      arrow.moveTo(-0.32, -0.12); arrow.lineTo(0.18, -0.12); arrow.lineTo(0.32, 0);
+      arrow.lineTo(0.18, 0.12); arrow.lineTo(-0.32, 0.12); arrow.closePath();
+      const boardG = R.geo('signboard', () => new THREE.ExtrudeGeometry(arrow, { depth: 0.05, bevelEnabled: false }));
+      this._objs = this.signs.map((sg) => {
+        const g = new THREE.Group();
+        const post = R.mesh(R.geo('signpost', () => new THREE.CylinderGeometry(0.04, 0.05, 0.9, 6)), R.mat(0x6b4424));
+        post.position.y = 0.45;
+        const boardM = new THREE.MeshStandardMaterial({ color: 0xc9a36a, roughness: 0.8 });
+        const board = R.mesh(boardG, boardM);
+        board.position.set(0, 0.8, -0.025);
+        const stripe = R.mesh(R.geo('signstripe', () => new THREE.BoxGeometry(0.34, 0.04, 0.07)), R.mat(0x3b8a2f));
+        stripe.position.set(-0.03, 0.8, 0);
+        const pivot = new THREE.Group();
+        pivot.add(board, stripe);
+        g.add(post, pivot);
+        g.position.copy(R.tile(sg.x, sg.y));
+        R.dyn.add(g);
+        return { sg, pivot, boardM };
+      });
+      this._ring = R.mesh(R.geo('revring', () => new THREE.TorusGeometry(0.42, 0.03, 6, 32)),
+        R.mat(0xc77dff, { emissive: 0x9b4dff, ei: 1 }), false);
+      this._ring.rotation.x = -Math.PI / 2;
+      R.dyn.add(this._ring);
+    }
+    for (const o of this._objs) {
+      o.pivot.rotation.y = (o.sg.dir > 0 ? 0 : Math.PI) + o.sg.spin * Math.PI * 4;
+      o.boardM.color.setHex(o.sg.cool > 0 ? 0x9b7bb8 : 0xc9a36a);
+    }
+    this._ring.visible = this.reversed > 0;
+    if (this._ring.visible) {
+      this._ring.position.set(R.playerPos.x, 0.35 + Math.sin(game.time * 6) * 0.08, R.playerPos.z);
+      this._ring.rotation.z = game.time * 4;
+    }
+  },
 });

@@ -8,7 +8,10 @@
 </head>
 <body>
   <main class="wrap">
-    <canvas id="game" aria-label="Žaidimas Pavogta žvaigždė"></canvas>
+    <div class="stage">
+      <canvas id="game3d" aria-hidden="true"></canvas>
+      <canvas id="game" aria-label="Žaidimas Pavogta žvaigždė"></canvas>
+    </div>
 
     <!-- Lietimui (telefonams). Kompiuteryje paslėpta. -->
     <div class="touch" aria-hidden="true">
@@ -24,13 +27,15 @@
           <button data-key="Restart">R</button>
           <button data-key="Mute">♪</button>
           <button data-key="Pause">II</button>
+          <button data-key="View">3D</button>
         </div>
       </div>
     </div>
 
-    <p class="help">Rodyklės / WASD – eiti · Tarpas / Enter – kalbėti, tęsti · R – zona iš naujo · M – garsas · P – pauzė</p>
+    <p class="help">Rodyklės / WASD – eiti · Tarpas / Enter – kalbėti, tęsti · R – zona iš naujo · M – garsas · P – pauzė · V – 2D/3D</p>
   </main>
 
+  <script src="js/vendor/three.min.js"></script>
   <script src="js/story.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/audio.js"></script>
@@ -42,6 +47,7 @@
   <script src="js/disruptions/diena04-angliu-lietus.js"></script>
   <script src="js/disruptions/diena05-apversti-zenklai.js"></script>
 
+  <script src="js/render3d.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

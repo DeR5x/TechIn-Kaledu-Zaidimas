@@ -12,12 +12,19 @@
  *     init(game) {},                  // vieną kartą, paleidus žaidimą
  *     levelStart(game, level) {},     // kiekvieną kartą įėjus į zoną / prisikėlus
  *     update(game, dt) {},            // kiekviename kadre (dt – sekundės)
- *     drawWorld(game, ctx) {},        // piešti ant žemėlapio (prieš tamsą ir HUD)
+ *     drawWorld(game, ctx) {},        // piešti ant 2D žemėlapio (prieš tamsą ir HUD)
  *     drawOverlay(game, ctx) {},      // piešti virš visko
  *     onShard(game) {}, onFall(game) {}, onCaught(game) {}, onWin(game) {},
  *     stepTime(game, step) {},        // pakeisk step.mul, kad žingsnis būtų lėtesnis / greitesnis
  *     drawTile(game, ctx, x, y, t) {},// nupiešk savo langelį (pvz. 'd'), jau ant sniego
  *     modifyInput(game, mv) {},       // pakeisk mv.dx / mv.dy (žaidėjo norima kryptis)
+ *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
+ *
+ *   3D režimui (js/render3d.js, Three.js):
+ *     scene3d(game, R, dt) {},        // kurk / judink 3D objektus; dėk juos į R.dyn
+ *                                     // (R.dyn išvaloma prisikėlus – tada pasikeičia R.gridKey)
+ *     tile3d(game, R, x, y, t) {},    // grąžink 3D objektą savo langeliui (pvz. 'd')
+ *   R turi: THREE, mat(), geo(), mesh(), glow(), decal(), tile(x, y), playerPos, elfSink.
  *   });
  *
  * Tada index.html faile pridėk <script src="js/disruptions/tavo-failas.js"></script>

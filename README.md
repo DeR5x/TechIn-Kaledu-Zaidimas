@@ -25,6 +25,19 @@ Nieko diegti nereikia.
 | Pradėti zoną iš naujo (−10 min) | R | R |
 | Garsas įjungti / išjungti | M | ♪ |
 | Pauzė | P arba Esc | II |
+| 3D / 2D vaizdas | V | 3D |
+
+## 🧊 3D variklis
+
+Nuo gruodžio 5 d. žaidimas rodomas **3D** su [Three.js](https://threejs.org):
+
+- kamera sklandžiai seka elfą iš viršaus, kad sienos ir eglės neuždengtų kelio;
+- kiekvienas langelis turi savo 3D modelį: sniegas, blizgus ledas, banguojantis vanduo, tiltų lentos, eglės su sniego kepurėmis, vartai, žvaigždės altorius;
+- elfas, Kalėdų Senelis ir šešėliai sudėti iš 3D figūrų, o elfas einant pašokinėja;
+- saulė meta tikrus šešėlius, o tamsiame miške ir oloje matai tik tiek, kiek apšviečia elfo žibintas;
+- visi Grinčo trukdžiai turi savo 3D vaizdą: pusnys, varvekliai ant uolų atplaišų, krentančios anglys, besisukantys ženklai.
+
+Žaidimo taisyklės ir lygiai nepasikeitė: 3D variklis piešia tą pačią būseną kaip 2D. Su **V** gali grįžti į 2D vaizdą, o jei naršyklė nepalaiko WebGL, žaidimas pats lieka 2D.
 
 ## 🗺️ Kaip žaisti
 
@@ -64,14 +77,16 @@ js/levels.js             zonų žemėlapiai (simbolių paaiškinimas – failo v
 js/audio.js              sintezuoti garsai ir muzika (Web Audio API)
 js/disruptions.js        Grinčo trukdžių sistema
 js/disruptions/          po vieną failą kiekvienam trukdžiui (_sablonas.js – pavyzdys)
-js/game.js               žaidimo variklis: judėjimas, zonos, piešimas
+js/game.js               žaidimo variklis: judėjimas, zonos, 2D piešimas, sąsaja
+js/render3d.js           3D variklis (Three.js): scena, kamera, šviesos, modeliai
+js/vendor/three.min.js   Three.js r128 biblioteka (MIT licencija)
 tools/check-levels.js    patikra, ar visas zonas įmanoma įveikti
 ```
 
 ### Kaip pridėti naują trukdį
 
 1. Nukopijuok `js/disruptions/_sablonas.js`, pavyzdžiui į `js/disruptions/diena02-sniego-audra.js`.
-2. Užpildyk `day`, `id`, `name`, `description` ir įrašyk logiką. Gali naudoti funkcijas `init`, `levelStart`, `update`, `drawWorld`, `drawOverlay`, `onShard`, `onFall`, `onCaught` ir `onWin`.
+2. Užpildyk `day`, `id`, `name`, `description` ir įrašyk logiką. Gali naudoti funkcijas `init`, `levelStart`, `update`, `modifyInput`, `stepTime`, `drawWorld`, `drawScreen`, `drawOverlay`, `onShard`, `onFall`, `onCaught` ir `onWin`. 3D vaizdui skirtos `scene3d` ir `tile3d` (žr. `js/disruptions.js`).
 3. Pridėk `<script>` eilutę į `index.html` po komentaru „Grinčo trukdžiai“.
 4. Patikrink, ar nieko nesugadinai (žr. žemiau), ir padaryk commit'ą: `git commit -m "Diena 2: Sniego audra"`.
 
@@ -87,7 +102,7 @@ Skriptas kiekvienai zonai suranda sprendimą (pagal tas pačias ledo, vandens ir
 
 ## 🎨 Turinys ir autorių teisės
 
-Visa grafika nupiešta kodu (Canvas 2D), o garsai ir muzika sugeneruoti naršyklėje (Web Audio API). Jokių svetimų paveikslėlių, garsų ar šriftų žaidime nėra. Istorija ir atsiminimai sukurti šiam žaidimui pagal iššūkio pradinį siužetą.
+Visa grafika sukurta kodu: 2D – Canvas 2D, 3D – iš Three.js primityvų (kūgių, sferų, dėžių). Garsai ir muzika sugeneruoti naršyklėje (Web Audio API). Jokių svetimų paveikslėlių, modelių, garsų ar šriftų žaidime nėra. Vienintelė trečiųjų šalių dalis yra [Three.js](https://github.com/mrdoob/three.js) biblioteka (MIT licencija, `js/vendor/THREE-LICENSE.txt`). Ji įdėta į repozitoriją, todėl žaidimas veikia ir be interneto. Istorija ir atsiminimai sukurti šiam žaidimui pagal iššūkio pradinį siužetą.
 
 ## 👤 Autorius
 

@@ -116,19 +116,71 @@ G.disruptions.register({
       ctx.beginPath(); ctx.arc(gx, y, 12, 0, Math.PI * 2); ctx.fill();
       this.drawCoal(ctx, gx, y, 1.3, c.rot + c.t * 8, game.time);
     }
-    // juodi dūmai
-    if (this.smoke > 0) {
-      const passed = this.SMOKE_TIME - this.smoke;
-      const a = Math.min(1, passed / 0.25, this.smoke / 0.7);
-      ctx.fillStyle = `rgba(6,6,8,${0.97 * a})`;
-      ctx.fillRect(0, 0, game.W, game.H);
-      for (const pf of this.puffs) {
-        const g = ctx.createRadialGradient(pf.x, pf.y, 0, pf.x, pf.y, pf.r);
-        g.addColorStop(0, `rgba(28,28,32,${0.5 * a})`);
-        g.addColorStop(1, 'rgba(20,20,24,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); ctx.fill();
-      }
+  },
+
+  // Juodi dūmai – ekrano efektas, veikia ir 2D, ir 3D režimu
+  drawScreen(game, ctx) {
+    if (this.smoke <= 0 || game.state !== 'play') return;
+    const passed = this.SMOKE_TIME - this.smoke;
+    const a = Math.min(1, passed / 0.25, this.smoke / 0.7);
+    ctx.fillStyle = `rgba(6,6,8,${0.97 * a})`;
+    ctx.fillRect(0, 0, game.W, game.H);
+    for (const pf of this.puffs) {
+      const g = ctx.createRadialGradient(pf.x, pf.y, 0, pf.x, pf.y, pf.r);
+      g.addColorStop(0, `rgba(28,28,32,${0.5 * a})`);
+      g.addColorStop(1, 'rgba(20,20,24,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); ctx.fill();
+    }
+  },
+
+  // ---------- 3D ----------
+  makeCoal3d(R, s) {
+    const THREE = R.THREE;
+    const g = new THREE.Group();
+    const c = R.mesh(R.geo('coal', () => new THREE.DodecahedronGeometry(0.18, 0)), R.mat(0x1c1c1f, { flat: true, rough: 0.9 }));
+    const ember = R.mesh(R.geo('ember', () => new THREE.DodecahedronGeometry(0.12, 0)),
+      R.mat(0xff7a1a, { emissive: 0xff5a00, ei: 1.2, flat: true }), false);
+    ember.position.set(0.07, 0.05, 0.07);
+    g.add(c, ember);
+    g.scale.setScalar(s);
+    return g;
+  },
+
+  scene3d(game, R) {
+    if (this._key !== R.gridKey) {
+      this._key = R.gridKey;
+      this._coal = this.makeCoal3d(R, 1.5);
+      this._coalGlow = R.glow(0xff8a2a, 1.6, 0.8);
+      this._shadow = R.decal(0x000000, 0);
+      this._lumps = [];
+      R.dyn.add(this._coal, this._coalGlow, this._shadow);
+    }
+    while (this._lumps.length < this.lumps.length) {
+      const l = this.lumps[this._lumps.length];
+      const m = this.makeCoal3d(R, 0.9);
+      const pos = R.tile(l.x, l.y, 0.12);
+      m.position.copy(pos);
+      m.rotation.set(l.seed, l.seed * 2, 0);
+      const soot = R.decal(0x15151a, 0.35);
+      soot.position.set(pos.x, 0.013, pos.z);
+      soot.scale.setScalar(0.9);
+      R.dyn.add(m, soot);
+      this._lumps.push(m);
+    }
+    const c = this.coal;
+    this._coal.visible = this._coalGlow.visible = !!c;
+    this._shadow.material.opacity = 0;
+    if (c) {
+      const k = c.t / this.FALL_TIME;
+      const pos = R.tile(c.x, c.y);
+      const h = 0.15 + (1 - k * k) * 9;
+      this._coal.position.set(pos.x, h, pos.z);
+      this._coal.rotation.set(c.t * 7, c.t * 5 + c.rot, 0);
+      this._coalGlow.position.set(pos.x, h, pos.z);
+      this._shadow.position.set(pos.x, 0.014, pos.z);
+      this._shadow.scale.setScalar(0.3 + 0.7 * k);
+      this._shadow.material.opacity = 0.2 + 0.4 * k;
     }
   },
 });

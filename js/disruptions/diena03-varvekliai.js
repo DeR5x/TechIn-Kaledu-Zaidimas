@@ -123,4 +123,58 @@ G.disruptions.register({
       this.drawIcicle(ctx, cx + dx, top + dy, 16);
     }
   },
+
+  // ---------- 3D ----------
+  scene3d(game, R) {
+    const THREE = R.THREE;
+    if (this._key !== R.gridKey || this._arr !== this.icicles) {
+      this._key = R.gridKey;
+      this._arr = this.icicles;
+      this._objs = this.icicles.map((ic) => {
+        const base = R.tile(ic.x, ic.y);
+        const ledge = R.mesh(R.geo('ledge', () => new THREE.DodecahedronGeometry(0.32, 0)), R.mat(0x8fa6c0, { flat: true, rough: 0.6 }));
+        ledge.scale.set(0.8, 0.35, 0.7);
+        ledge.position.set(base.x, 1.95, base.z - 0.15);
+        const spikes = new THREE.Group();
+        const iceM = R.mat(0xdff6ff, { rough: 0.05, metal: 0.1, transparent: true, opacity: 0.9 });
+        [[-0.16, 0.5], [0.02, 0.75], [0.18, 0.6], [0.08, 0.42]].forEach(([ox, len], i) => {
+          const c = R.mesh(R.geo('icicle' + i, () => new THREE.ConeGeometry(0.09, len, 6)), iceM);
+          c.rotation.x = Math.PI;
+          c.position.set(ox, -len / 2, (i % 2) * 0.08 - 0.04);
+          spikes.add(c);
+        });
+        spikes.position.set(base.x, 1.8, base.z);
+        const warn = R.decal(0x14305a, 0);
+        warn.position.set(base.x, 0.015, base.z);
+        const debris = new THREE.Group();
+        for (let k = 0; k < 5; k++) {
+          const d = R.mesh(R.geo('debris', () => new THREE.TetrahedronGeometry(0.07)), iceM);
+          d.position.set(base.x + (k - 2) * 0.12, 0.04, base.z + ((k * 7) % 5 - 2) * 0.08);
+          d.rotation.set(k, k * 2, 0);
+          debris.add(d);
+        }
+        debris.visible = false;
+        R.dyn.add(ledge, spikes, warn, debris);
+        return { ic, spikes, warn, debris, bx: base.x };
+      });
+    }
+    for (const o of this._objs) {
+      const ic = o.ic;
+      o.spikes.visible = ic.state !== 'gone';
+      o.debris.visible = ic.state === 'gone';
+      o.spikes.position.x = o.bx;
+      o.spikes.position.y = 1.8;
+      o.warn.material.opacity = 0;
+      if (ic.state === 'shake') {
+        const k = ic.t / this.SHAKE_TIME;
+        o.spikes.position.x = o.bx + Math.sin(game.time * 60) * (0.02 + 0.05 * k);
+        o.warn.material.opacity = 0.2 + 0.4 * k;
+        o.warn.scale.setScalar(0.4 + 0.6 * k);
+      } else if (ic.state === 'fall') {
+        const f = ic.t / this.FALL_TIME;
+        o.spikes.position.y = 1.8 - f * f * 1.75;
+        o.warn.material.opacity = 0.6;
+      }
+    }
+  },
 });

@@ -21,12 +21,23 @@ html, body {
   gap: 12px;
 }
 
-canvas {
+/* Scena: apačioje 3D (WebGL) drobė, viršuje permatoma 2D drobė su sąsaja */
+.stage {
+  position: relative;
   width: min(100%, 960px, calc((100vh - 80px) * 640 / 448));
   aspect-ratio: 640 / 448;
   border-radius: 10px;
+  overflow: hidden;
   box-shadow: 0 0 0 2px #d9b44a55, 0 12px 40px #000a;
   background: #060a24;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   touch-action: none;
 }
 
@@ -64,10 +75,11 @@ canvas {
 .side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .side .action { width: 84px; height: 84px; border-radius: 50%; background: #d9b44a88; font-weight: bold; font-size: 28px; }
 .side .small { display: flex; gap: 6px; }
+.side .small { flex-wrap: wrap; justify-content: center; max-width: 150px; }
 .side .small button { width: 44px; height: 38px; font-size: 15px; }
 
 @media (pointer: coarse) {
   .touch { display: flex; }
   .help { display: none; }
-  canvas { width: min(100%, 960px); }
+  .stage { width: min(100%, 960px); }
 }

@@ -86,4 +86,29 @@ G.disruptions.register({
     ctx.ellipse(px + 22, py + T - 5, 9, 6, 0, 0, Math.PI * 2);
     ctx.fill();
   },
+
+  // ---------- 3D ----------
+  tile3d(game, R, x, y, t) {
+    if (t !== 'd') return null;
+    const g = new R.THREE.Group();
+    const m = R.mat(0xffffff, { rough: 1 });
+    const sg = R.geo('drift', () => new R.THREE.SphereGeometry(0.33, 14, 10));
+    [[-0.2, 0.08, 1.0], [0.2, -0.1, 0.9], [0.03, 0.22, 0.75], [0.12, 0.25, 0.6]].forEach(([ox, oz, k]) => {
+      const b = R.mesh(sg, m);
+      b.scale.set(k, k * 0.6, k);
+      b.position.set(ox, 0.02, oz);
+      g.add(b);
+    });
+    const sp = R.glow(0xbfe0ff, 0.25, 0.6);
+    sp.position.set(-0.1, 0.25, 0.1);
+    g.add(sp);
+    g.userData.anim = (time) => { sp.material.opacity = 0.3 + 0.3 * Math.sin(time * 3 + x * 7 + y * 3); };
+    return g;
+  },
+
+  scene3d(game, R) {
+    const p = game.player;
+    const x = Math.round(p.fx + (p.x - p.fx) * p.t), y = Math.round(p.fy + (p.y - p.fy) * p.t);
+    if (game.api.tileAt(x, y) === 'd') R.elfSink = 0.2;
+  },
 });

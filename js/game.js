@@ -43,9 +43,11 @@
     paused: false, ending: null, endingReady: false,
     stats: { falls: 0, caught: 0, restarts: 0 },
     bumpCooldown: 0,
+    view: '3d',                // '3d' arba '2d' (V klavišas)
     isPlaying() { return this.state === 'play' && !this.dialog && !this.paused; },
   };
   G.game = game;
+  try { game.view = localStorage.getItem('pavogta-zvaigzde-view') || '3d'; } catch (e) { /* nieko */ }
 
   // ---------- Pagalbinės funkcijos ----------
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -77,7 +79,7 @@
 
   // ---------- Viešos funkcijos trukdžiams ----------
   game.api = {
-    tileAt, setTile, isWater, isBlocked,
+    tileAt, setTile, isWater, isBlocked, exitOpen: () => exitOpen(), is3d: () => is3d(),
     toast: (text, color) => toast(text, color),
     shake: (sec) => { game.shakeT = Math.max(game.shakeT, sec || 0.3); },
     flash: (rgb, sec) => { game.flashColor = rgb || '255,255,255'; game.flashT = sec || 0.3; },
@@ -85,6 +87,7 @@
     showDialog: (pages, onClose) => showDialog(pages, onClose),
     respawn: () => respawn(),
     burst: (x, y, color, n) => burst(x, y, color, n),
+    loadLevel: (i) => loadLevel(i),   // naudinga testams ir trukdžiams
   };
 
   // ---------- Įvestis ----------
@@ -110,6 +113,8 @@
       restartZone();
     } else if (e.code === 'KeyM' && !e.repeat) {
       toggleMute();
+    } else if (e.code === 'KeyV' && !e.repeat) {
+      toggleView();
     } else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
       togglePause();
     }
@@ -127,6 +132,7 @@
       else if (code === 'Action') actionQueued = true;
       else if (code === 'Restart') restartZone();
       else if (code === 'Mute') toggleMute();
+      else if (code === 'View') toggleView();
       else if (code === 'Pause') togglePause();
     };
     const up = (e) => { e.preventDefault(); if (KEY_DIRS[code]) popDir(code); };
@@ -136,6 +142,15 @@
     btn.addEventListener('pointercancel', up);
   });
   canvas.addEventListener('pointerdown', () => { G.audio.unlock(); actionQueued = true; });
+
+  // ---------- 2D / 3D vaizdas ----------
+  function is3d() { return game.view === '3d' && G.render3d && G.render3d.ok; }
+  function toggleView() {
+    if (!G.render3d || !G.render3d.ok) { toast('3D vaizdas šioje naršyklėje neveikia', '#ffd27a'); return; }
+    game.view = game.view === '3d' ? '2d' : '3d';
+    try { localStorage.setItem('pavogta-zvaigzde-view', game.view); } catch (e) { /* nieko */ }
+    toast(game.view === '3d' ? '3D vaizdas (V – perjungti)' : '2D vaizdas (V – perjungti)');
+  }
 
   function toggleMute() {
     const m = G.audio.toggleMute();
@@ -1010,7 +1025,7 @@
     }
     ctx.font = `13px ${FONT}`;
     ctx.fillStyle = '#9fb3d9';
-    ctx.fillText('Rodyklės / WASD – eiti · Tarpas – kalbėti · R – zona iš naujo · M – garsas · P – pauzė', cx, 322);
+    ctx.fillText('Rodyklės / WASD – eiti · Tarpas – kalbėti · R – iš naujo · M – garsas · P – pauzė · V – 2D/3D', cx, 322);
     const active = G.disruptions.active();
     ctx.fillStyle = '#a8ffb0';
     ctx.fillText(active.length
@@ -1075,24 +1090,32 @@
     if (game.state === 'title') { drawTitle(); }
     else if (game.state === 'ending' && !game.dialog) { drawEnding(); }
     else {
-      let sx = 0, sy = 0;
-      if (game.shakeT > 0) { sx = (Math.random() - 0.5) * 6; sy = (Math.random() - 0.5) * 6; }
-      ctx.setTransform(SCALE, 0, 0, SCALE, sx * SCALE, sy * SCALE);
-      drawTiles();
-      for (const e of game.enemies) drawShadow(e);
-      const p = game.player;
-      const blink = p.safe > 0 && Math.floor(game.time * 12) % 2;
-      if (!blink) drawElf(lerp(p.fx, p.x, p.t) * TILE, lerp(p.fy, p.y, p.t) * TILE, p);
-      G.disruptions.call('drawWorld', game, ctx);
-      for (const pt of game.particles) {
-        ctx.globalAlpha = 1 - pt.t / pt.life;
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      if (is3d()) {
+        // 3D pasaulis piešiamas atskiroje WebGL drobėje (js/render3d.js),
+        // o ši 2D drobė lieka permatoma ir rodo tik sąsają.
+        G.render3d.render(game);
+      } else {
+        let sx = 0, sy = 0;
+        if (game.shakeT > 0) { sx = (Math.random() - 0.5) * 6; sy = (Math.random() - 0.5) * 6; }
+        ctx.setTransform(SCALE, 0, 0, SCALE, sx * SCALE, sy * SCALE);
+        drawTiles();
+        for (const e of game.enemies) drawShadow(e);
+        const p = game.player;
+        const blink = p.safe > 0 && Math.floor(game.time * 12) % 2;
+        if (!blink) drawElf(lerp(p.fx, p.x, p.t) * TILE, lerp(p.fy, p.y, p.t) * TILE, p);
+        G.disruptions.call('drawWorld', game, ctx);
+        for (const pt of game.particles) {
+          ctx.globalAlpha = 1 - pt.t / pt.life;
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+        if (game.level.theme !== 'cave') drawSnow();
+        drawDarkness();
       }
-      ctx.globalAlpha = 1;
-      if (game.level.theme !== 'cave') drawSnow();
-      drawDarkness();
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      // ekrano efektai abiem režimais (pvz. anglių dūmai)
+      G.disruptions.call('drawScreen', game, ctx);
       drawHUD();
       drawToasts();
       if (game.paused) {
