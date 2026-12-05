@@ -51,7 +51,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmes“ naują trukdį. 
 | 2 | Klampios pusnys | Kiekvienoje zonoje supustytos pusnys: jose elfas juda dvigubai lėčiau, o šešėliai – ne. Pusnys ir ant šešėlių takų | ✅ |
 | 3 | Varvekliai | Priartėjus varveklis sudreba, ant žemės atsiranda šešėlis, ir po sekundės jis nukrenta. Pataikius: −15 min ir grįžimas į zonos pradžią | ✅ |
 | 4 | Anglių lietus | Kas 10–15 s netoli elfo nukrenta anglis (iš anksto matyti jos šešėlis). Ji sudūžta, ir juodi dūmai ~3 s užtemdo ekraną, o šešėliai ir varvekliai tuo metu veikia toliau | ✅ |
-| 5 | – | – | ⏳ |
+| 5 | Apversti ženklai | Ant kelių stovi apsukti ženklai. Palietus ženklą, 5 s kairė tampa dešine, o dešinė – kaire (virš elfo rodomas laikmatis) | ✅ |
+| 6 | – | – | ⏳ |
 
 ## 🧱 Projekto struktūra
 

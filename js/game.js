@@ -369,7 +369,12 @@
     }
     if (!p.moving && game.isPlaying()) {
       const d = currentDir();
-      if (d) tryStep(d[0], d[1], false);
+      if (d) {
+        // Trukdžiai gali pakeisti valdymą (pvz. apversti ženklai sukeičia kairę su dešine)
+        const mv = { dx: d[0], dy: d[1] };
+        G.disruptions.call('modifyInput', game, mv);
+        tryStep(mv.dx, mv.dy, false);
+      }
     }
   }
 
