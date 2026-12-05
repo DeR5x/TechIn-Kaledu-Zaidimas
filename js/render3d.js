@@ -37,7 +37,8 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, 640 / 448, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(50, 640 / 448, 0.05, 400);
+  scene.add(camera); // kad prie kameros pritvirtintos rankos būtų matomos
   // kamera beveik iš viršaus (~65°), kad sienos ir eglės neuždengtų elfo
   const CAM_OFFSET = new THREE.Vector3(0, 11.5, 5.4);
   const camTarget = new THREE.Vector3(10, 0, 7);
@@ -72,6 +73,10 @@
                floor: 0x5a6078, outer: 0x101220, wall: 0x2a2f48, wallH: 0.8, walls: 'cave', ice: 0x6fa8c9, water: 0x061226,
                bridge: 0x7fb3cf, tree: 0x174a2c, snow: false, deco: 'rocks', extras: ['stalag', 'crystal'] },
   };
+
+  // Pirmuoju asmeniu sienos aukštesnės už elfo akis – tikras labirintas
+  const FP_WALL = { hub: 1.25, lake: 1.05, forest: 1.5, bridges: 1.05, cave: 2.3 };
+  const camMode = (game) => (game.settings && game.settings.camera) || 'fp';
 
   // vandens bangų tekstūra
   const waveTex = H.canvasTex(128, 128, (x) => {
@@ -121,7 +126,7 @@
   const elfShadow = H.decal(0x000000, 0.25);
   elfShadow.scale.setScalar(0.65);
   scene.add(elfShadow);
-  let walkPhase = 0;
+  let walkPhase = 0, camYaw = 0, snapYaw = true;
 
   const enemyPool = [];
 
@@ -148,6 +153,116 @@
   scene.add(parts);
   const tmpColor = new THREE.Color();
 
+  // ---------- Dangus: žvaigždės, mėnulis, pašvaistė, kalnai (matomi pirmuoju asmeniu) ----------
+  const sky = new THREE.Group();
+  scene.add(sky);
+  (function buildSkyObjects() {
+    const rnd = H.rng(777);
+    const n = 1100, sp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2, e = 0.08 + rnd() * 1.4;
+      sp[i * 3] = Math.cos(a) * Math.cos(e) * 160; sp[i * 3 + 1] = Math.sin(e) * 160; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * 160;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    sky.userData.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.9 }));
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(4, 20, 14), new THREE.MeshBasicMaterial({ color: 0xf4f1e4, fog: false }));
+    moon.position.set(-60, 55, -120);
+    const mg = H.glow(0xcfe0ff, 26, 0.3); mg.material.fog = false; mg.position.copy(moon.position);
+    const auroraTex = H.canvasTex(64, 128, (x, w, h) => {
+      const gr = x.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(120,80,255,0)'); gr.addColorStop(0.35, 'rgba(140,90,255,0.35)');
+      gr.addColorStop(0.7, 'rgba(60,255,170,0.7)'); gr.addColorStop(1, 'rgba(60,255,170,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    });
+    const ag = new THREE.PlaneGeometry(160, 22, 60, 1);
+    const aurora = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ map: auroraTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    aurora.position.set(0, 45, -95);
+    aurora.rotation.x = -0.3;
+    aurora.userData.base = Float32Array.from(ag.attributes.position.array);
+    sky.add(sky.userData.stars, moon, mg, aurora);
+    sky.userData.aurora = aurora;
+    // kalnų žiedas ir Ledinis kalnas su šviečiančiu langeliu
+    const mtns = new THREE.Group();
+    const mM = new THREE.MeshLambertMaterial({ color: 0x33415f, flatShading: true, fog: false });
+    const cM = new THREE.MeshLambertMaterial({ color: 0xe8eefc, flatShading: true, fog: false });
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + 0.2, d = 95 + rnd() * 25, r = 18 + rnd() * 14, h = 22 + rnd() * 18;
+      const m = new THREE.Mesh(H.jitter(new THREE.ConeGeometry(r, h, 8, 3), 2.5, i), mM);
+      m.position.set(Math.cos(a) * d, h / 2 - 3, Math.sin(a) * d);
+      const c = new THREE.Mesh(H.jitter(new THREE.ConeGeometry(r * 0.4, h * 0.4, 8, 2), 1, i + 50), cM);
+      c.position.set(m.position.x, h - 3 - h * 0.2 + 0.3, m.position.z);
+      mtns.add(m, c);
+    }
+    const ice = new THREE.Mesh(H.jitter(new THREE.ConeGeometry(26, 40, 9, 3), 2.5, 99), mM);
+    ice.position.set(30, 17, -100);
+    const iceCap = new THREE.Mesh(H.jitter(new THREE.ConeGeometry(11, 16, 9, 2), 1, 98), cM);
+    iceCap.position.set(30, 30.5, -100);
+    const win = H.glow(0xffb84a, 6, 0.9); win.material.fog = false;
+    win.position.set(30, 27, -88);
+    mtns.add(ice, iceCap, win);
+    sky.add(mtns);
+    sky.userData.mtns = mtns;
+    sky.userData.win = win;
+  })();
+  function buildSky(themeId) {
+    const outdoor = themeId !== 'cave';
+    sky.userData.mtns.visible = outdoor;
+    sky.userData.aurora.visible = outdoor;
+    sky.userData.aurora.material.opacity = themeId === 'forest' ? 0.25 : 0.5;
+  }
+
+  // ---------- Elfo rankos pirmuoju asmeniu (pirštinės ir žibintas) ----------
+  const hands = new THREE.Group();
+  (function buildHands() {
+    const red = H.mat(0xc62f2f, { rough: 0.7 }), green = H.mat(0x2e8b3e, { rough: 0.8 }), white = H.mat(0xffffff);
+    for (const side of [-1, 1]) {
+      const g = new THREE.Group();
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.3, 10), green);
+      sleeve.rotation.x = Math.PI / 2.4;
+      sleeve.position.set(0, -0.02, 0.12);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.018, 6, 12), white);
+      cuff.position.set(0, 0.03, -0.02);
+      cuff.rotation.x = Math.PI / 2.4;
+      const mitt = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), red);
+      mitt.scale.set(1, 0.85, 1.2);
+      mitt.position.set(0, 0.05, -0.07);
+      const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), red);
+      thumb.position.set(-side * 0.05, 0.07, -0.05);
+      g.add(sleeve, cuff, mitt, thumb);
+      g.scale.setScalar(0.8);
+      g.position.set(side * 0.27, -0.3, -0.45);
+      hands.add(g);
+      hands.userData[side < 0 ? 'left' : 'right'] = g;
+    }
+    // žibintas dešinėje rankoje
+    const lan = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.08, 6), H.mat(0xffd27a, { emissive: 0xffa531, ei: 1.4 }));
+    const lid = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.035, 6), H.mat(0x2b2b2b, { metal: 0.6 }));
+    lid.position.y = 0.06;
+    const lg = H.glow(0xffb84a, 0.35, 0.8);
+    lan.add(glass, lid, lg);
+    lan.position.set(0, -0.06, -0.08);
+    hands.userData.right.add(lan);
+    hands.userData.lantern = lan;
+    hands.traverse((o) => { if (o.isMesh) o.renderOrder = 10; });
+  })();
+  camera.add(hands);
+
+  // ---------- Automatinė raiška: jei kadrai lėti, sumažiname pikselių skaičių ----------
+  let frameAcc = 0, frameN = 0, dprScale = 1;
+  function adaptResolution(dt) {
+    frameAcc += dt; frameN++;
+    if (frameAcc < 2) return;
+    const avg = frameAcc / frameN;
+    frameAcc = 0; frameN = 0;
+    const base = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2) * (quality === 'low' ? 0.7 : 1);
+    if (avg > 1 / 40 && dprScale > 0.55) dprScale -= 0.15;          // < 40 kadrų/s – mažiname
+    else if (avg < 1 / 57 && dprScale < 1) dprScale = Math.min(1, dprScale + 0.1);
+    const want = Math.max(0.6, base * dprScale);
+    if (Math.abs(renderer.getPixelRatio() - want) > 0.01) { renderer.setPixelRatio(want); lastW = 0; }
+  }
+
   // ---------- Zonos statyba ----------
   let levelGroup = null, lastLevel = null, lastGrid = null, props = [], water = null, waves = null, theme = THEMES.hub;
   let waterBase = null;
@@ -160,15 +275,18 @@
     snow.visible = !!th.snow;
   }
 
+  let builtMode = null, hasWater = false;
   function buildLevel(game) {
+    builtMode = camMode(game) === 'fp' ? 'fp' : 'other';
     if (levelGroup) scene.remove(levelGroup);
     levelGroup = new THREE.Group();
     scene.add(levelGroup);
     R.levelKey++;
     const lvl = game.level;
     theme = THEMES[lvl.theme] || THEMES.hub;
-    const th = theme;
+    const th = builtMode === 'fp' ? Object.assign({}, theme, { wallH: FP_WALL[lvl.theme] || 1.2 }) : theme;
     applyTheme(th);
+    buildSky(lvl.theme);
     const COLS = game.COLS, ROWS = game.ROWS;
     const cx = COLS / 2, cz = ROWS / 2;
     sun.position.set(cx - 7, 16, cz + 9);
@@ -201,6 +319,7 @@
 
     // langelių sąrašai
     const grid = game.grid;
+    hasWater = false;
     const floors = [], ices = [], wallsX = [], wallsZ = [], trees = [];
     const isWall = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS || grid[y][x] === '#';
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
@@ -211,6 +330,7 @@
         if ((isWall(x - 1, y) || isWall(x + 1, y)) && !(isWall(x, y - 1) && isWall(x, y + 1))) wallsX.push(pl); else wallsZ.push(pl);
       } else if (t === 'i') ices.push(pl);
       else if (t !== '~' && t !== 'x' && t !== 'b') floors.push(pl);
+      if (t === '~' || t === 'x' || t === 'b') hasWater = true;
       if (t === 'T') trees.push({ x: x + 0.5, z: y + 0.5, ry: rnd() * 6, s: 0.85 + rnd() * 0.3 });
     }
 
@@ -358,15 +478,14 @@
   }
 
   function animateWater(t) {
-    if (!water) return;
+    if (!water || !hasWater) return;
     const pos = water.geometry.attributes.position;
     const a = pos.array;
     for (let i = 0; i < pos.count; i++) {
       const x = waterBase[i * 3], y = waterBase[i * 3 + 1];
       a[i * 3 + 2] = Math.sin(x * 1.7 + t * 1.6) * 0.035 + Math.cos(y * 2.1 + t * 1.3) * 0.03;
     }
-    pos.needsUpdate = true;
-    water.geometry.computeVertexNormals();
+    pos.needsUpdate = true; // normalės nereikalingos: flatShading jas skaičiuoja šešėliuoklėje
     waves.material.map.offset.x = t * 0.05;
     waves.material.map.offset.y = Math.sin(t * 0.5) * 0.05;
   }
@@ -399,13 +518,15 @@
     R.time = game.time;
     resize();
 
-    if (game.level !== lastLevel) { lastLevel = game.level; lastGrid = null; buildLevel(game); }
+    const wantBuilt = camMode(game) === 'fp' ? 'fp' : 'other';
+    if (game.level !== lastLevel || wantBuilt !== builtMode) { lastLevel = game.level; lastGrid = null; buildLevel(game); snapYaw = true; }
     if (game.grid !== lastGrid) {
       lastGrid = game.grid;
       if (R.dyn) levelGroup.remove(R.dyn);
       R.dyn = new THREE.Group();
       levelGroup.add(R.dyn);
       R.gridKey++;
+      snapYaw = true;
     }
     syncProps(game);
     animateProps(game.time);
@@ -421,18 +542,23 @@
     G.disruptions.call('scene3d', game, R, dt);
 
     // elfas
+    const mode = camMode(game);
     const moving = p.moving && !p.sliding;
     if (moving) walkPhase = p.t; else if (!p.moving) walkPhase = 0;
     M.animateElf(elf, { time: game.time, moving, sliding: p.moving && p.sliding, phase: walkPhase, lantern: !!game.level.dark });
     elf.position.set(px, -R.elfSink, pz);
     elfShadow.position.set(px, 0.013, pz);
-    elfShadow.visible = R.elfSink === 0;
-    const targetRot = Math.atan2(p.dx, p.dy);
+    elfShadow.visible = R.elfSink === 0 && mode !== 'fp';
+    const face = mode === 'fp' && p.face ? p.face : { dx: p.dx, dy: p.dy };
+    const targetRot = Math.atan2(face.dx, face.dy);
     let diff = targetRot - elf.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     elf.rotation.y += diff * Math.min(1, dt * 14);
-    elf.visible = !(p.safe > 0 && Math.floor(game.time * 12) % 2);
+    const blink = p.safe > 0 && Math.floor(game.time * 12) % 2;
+    elf.visible = mode !== 'fp' && !blink;
+    hands.visible = mode === 'fp' && !blink;
+    hands.userData.lantern.visible = !!game.level.dark;
 
     // šešėliai
     while (enemyPool.length < game.enemies.length) { const e = M.shadow(); enemyPool.push(e); scene.add(e); }
@@ -464,7 +590,8 @@
     partGeo.attributes.position.needsUpdate = true;
     partGeo.attributes.color.needsUpdate = true;
 
-    // sniegas krenta aplink kamerą
+    // sniegas krenta aplink kamerą (žemos kokybės režime – mažiau snaigių)
+    snowGeo.setDrawRange(0, quality === 'low' ? 250 : SNOW_N);
     if (snow.visible) {
       for (let i = 0; i < SNOW_N; i++) {
         snowPos[i * 3 + 1] -= dt * (0.6 + (i % 7) * 0.12);
@@ -482,19 +609,75 @@
     const th = theme;
     lantern.intensity = th.lantern[0];
     lantern.distance = game.level.dark ? game.level.dark * 1.35 : th.lantern[1];
-    lantern.position.set(px, 1.4, pz + 0.2);
+    lantern.position.set(px, mode === 'fp' ? 1.0 : 1.4, pz + (mode === 'fp' ? 0 : 0.2));
+
+    // dangus juda kartu su kamera (kaip dangaus kupolas)
+    sky.position.set(px, 0, pz);
+    sky.visible = mode !== 'top';
+    if (sky.visible) {
+      const a = sky.userData.aurora, ap = a.geometry.attributes.position, base = a.userData.base;
+      for (let i = 0; i < ap.count; i++) ap.array[i * 3 + 2] = Math.sin(base[i * 3] * 0.06 + game.time * 0.4) * 6;
+      ap.needsUpdate = true;
+      sky.userData.win.material.opacity = 0.7 + 0.2 * Math.sin(game.time * 2.3);
+    }
 
     // kamera
-    const k = 1 - Math.exp(-dt * 5);
-    camTarget.x += (px - camTarget.x) * k;
-    camTarget.z += (pz - camTarget.z) * k;
-    camera.position.copy(camTarget).add(CAM_OFFSET);
-    if (game.shakeT > 0) {
-      camera.position.x += (Math.random() - 0.5) * 0.25;
-      camera.position.y += (Math.random() - 0.5) * 0.25;
+    if (mode === 'fp') {
+      // pirmuoju asmeniu: akių aukštyje, sklandūs posūkiai, žingsnių siūbavimas
+      const wantYaw = Math.atan2(face.dx, -face.dy);
+      let dy = wantYaw - camYaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      camYaw += dy * Math.min(1, dt * 12);
+      if (snapYaw) { camYaw = wantYaw; snapYaw = false; }
+      const bob = moving ? Math.sin(walkPhase * Math.PI * 2) * 0.03 : Math.sin(game.time * 1.6) * 0.006;
+      const eye = 0.95 - R.elfSink * 1.4 + bob;
+      camera.fov = 72;
+      camera.position.set(px, eye, pz);
+      if (game.shakeT > 0) { camera.position.x += (Math.random() - 0.5) * 0.08; camera.position.y += (Math.random() - 0.5) * 0.08; }
+      camera.lookAt(px + Math.sin(camYaw) * 2, eye - 0.32, pz - Math.cos(camYaw) * 2);
+      // rankos: siūbuoja einant, išsitiesia slystant
+      const hs = moving ? Math.sin(walkPhase * Math.PI * 2) : 0;
+      hands.userData.left.position.set(-0.27, -0.3 + hs * 0.02, -0.45 + hs * 0.03);
+      hands.userData.right.position.set(0.27, -0.3 - hs * 0.02 + (game.level.dark ? 0.05 : 0), -0.45 - hs * 0.03);
+      const spread = p.moving && p.sliding ? 0.12 : 0;
+      hands.userData.left.position.x -= spread; hands.userData.right.position.x += spread;
+      camTarget.set(px, 0, pz);
+    } else if (mode === 'tp') {
+      // iš už nugaros
+      const wantYaw = Math.atan2(face.dx, -face.dy);
+      let dy = wantYaw - camYaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      camYaw += dy * Math.min(1, dt * 5);
+      camera.fov = 60;
+      const fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
+      const k = 1 - Math.exp(-dt * 6);
+      camTarget.x += (px - camTarget.x) * k;
+      camTarget.z += (pz - camTarget.z) * k;
+      camera.position.set(camTarget.x - fx * 2.6, 2.1, camTarget.z - fz * 2.6);
+      if (game.shakeT > 0) camera.position.x += (Math.random() - 0.5) * 0.15;
+      camera.lookAt(camTarget.x + fx * 1.6, 0.5, camTarget.z + fz * 1.6);
+    } else {
+      camera.fov = 50;
+      const k = 1 - Math.exp(-dt * 5);
+      camTarget.x += (px - camTarget.x) * k;
+      camTarget.z += (pz - camTarget.z) * k;
+      camera.position.copy(camTarget).add(CAM_OFFSET);
+      if (game.shakeT > 0) {
+        camera.position.x += (Math.random() - 0.5) * 0.25;
+        camera.position.y += (Math.random() - 0.5) * 0.25;
+      }
+      camera.lookAt(camTarget.x, 0.2, camTarget.z - 0.4);
     }
-    camera.lookAt(camTarget.x, 0.2, camTarget.z - 0.4);
+    camera.updateProjectionMatrix();
 
+    // rūkas: pirmuoju asmeniu toliau matosi lauke, o tamsoje – tik žibinto ratas
+    if (mode === 'top') scene.fog.near = th.fog[0], scene.fog.far = th.fog[1];
+    else if (game.level.dark) { scene.fog.near = 1.5; scene.fog.far = game.level.dark * 1.9; }
+    else { scene.fog.near = 14; scene.fog.far = 60; }
+
+    adaptResolution(dt);
     renderer.render(scene, camera);
   };
 })();

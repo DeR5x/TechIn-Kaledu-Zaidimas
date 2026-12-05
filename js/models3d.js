@@ -773,6 +773,9 @@
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.castShadow = part.shadow !== false;
       im.receiveShadow = true;
+      // InstancedMesh ribas Three.js skaičiuoja tik pagal vieną kopiją, todėl
+      // kamerai pasisukus visos kopijos galėtų dingti – išjungiame atkirtimą.
+      im.frustumCulled = false;
       group.add(im);
     }
   };
@@ -817,11 +820,11 @@
     if (th.walls === 'logs') {
       // rąstų tvora: 3 rąstai su galais ir sniegu
       const logM = mat(th.wall, { rough: 0.9 }), endM = mat(0xc89a6a, { rough: 0.9 });
-      const n = 3, r = 0.17;
+      const n = Math.max(3, Math.round(H / 0.32)), r = 0.17;
       for (let i = 0; i < n; i++) {
         const y = r - 0.08 + i * (H - 0.1) / n;
         const rot = dir === 'x' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0];
-        parts.push({ g: geo('wlog' + i, () => jitter(new THREE.CylinderGeometry(r, r * 1.05, 1.02, 10), 0.015, i)), m: logM, pos: [0, y, 0], rot });
+        parts.push({ g: geo('wlog' + (i % 3), () => jitter(new THREE.CylinderGeometry(r, r * 1.05, 1.02, 10), 0.015, i)), m: logM, pos: [0, y, 0], rot });
         const endRot = dir === 'x' ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0];
         const endPos = dir === 'x' ? [0.515, y, 0] : [0, y, 0.515];
         parts.push({ g: geo('wlogend', () => new THREE.CircleGeometry(r * 0.9, 10)), m: endM, pos: endPos, rot: dir === 'x' ? [0, Math.PI / 2, 0] : [0, 0, 0], shadow: false });
@@ -830,8 +833,8 @@
       parts.push({ g: geo('wlogsnow', () => jitter(new THREE.BoxGeometry(1.0, 0.09, 0.3, 4, 1, 2), 0.04, 2)), m: snowM, pos: [0, H + 0.05, 0], rot: dir === 'x' ? [0, 0, 0] : [0, Math.PI / 2, 0] });
     } else if (th.walls === 'stone') {
       const stoneM = mat(th.wall, { flat: true, rough: 0.9 });
-      parts.push({ g: geo('wst1', () => jitter(new THREE.BoxGeometry(0.98, H * 0.55, 0.98, 2, 2, 2), 0.1, 1)), m: stoneM, pos: [0, H * 0.27 - 0.05, 0] });
-      parts.push({ g: geo('wst2', () => jitter(new THREE.BoxGeometry(0.8, H * 0.5, 0.85, 2, 2, 2), 0.1, 2)), m: stoneM, pos: [0.05, H * 0.75 - 0.05, -0.03], rot: [0, 0.3, 0] });
+      parts.push({ g: geo('wst1' + H, () => jitter(new THREE.BoxGeometry(0.98, H * 0.55, 0.98, 2, 2, 2), 0.1, 1)), m: stoneM, pos: [0, H * 0.27 - 0.05, 0] });
+      parts.push({ g: geo('wst2' + H, () => jitter(new THREE.BoxGeometry(0.8, H * 0.5, 0.85, 2, 2, 2), 0.1, 2)), m: stoneM, pos: [0.05, H * 0.75 - 0.05, -0.03], rot: [0, 0.3, 0] });
       parts.push({ g: geo('wstsnow', () => jitter(new THREE.SphereGeometry(0.42, 8, 5), 0.08, 3)), m: snowM, pos: [0.04, H + 0.02, 0], scale: [1, 0.3, 1] });
     } else if (th.walls === 'mossy') {
       const rockM = mat(th.wall, { flat: true, rough: 1 }), mossM = mat(0x3f6b3a, { flat: true });
@@ -841,7 +844,7 @@
     } else {
       // olos uolos – smailios kolonos
       const rockM = mat(th.wall, { flat: true, rough: 0.95 });
-      parts.push({ g: geo('wcave1', () => jitter(new THREE.CylinderGeometry(0.42, 0.55, H + 0.4, 7, 2), 0.14, 7)), m: rockM, pos: [0, H / 2 - 0.2, 0] });
+      parts.push({ g: geo('wcave1' + H, () => jitter(new THREE.CylinderGeometry(0.42, 0.55, H + 0.4, 7, 2), 0.14, 7)), m: rockM, pos: [0, H / 2 - 0.2, 0] });
       parts.push({ g: geo('wcave2', () => jitter(new THREE.ConeGeometry(0.3, 0.6, 6), 0.1, 8)), m: rockM, pos: [0.1, H + 0.2, -0.05] });
     }
     return parts;

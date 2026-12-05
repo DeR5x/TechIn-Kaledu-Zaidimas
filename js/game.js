@@ -54,7 +54,7 @@
     isPlaying() { return this.state === 'play' && !this.dialog && !this.paused; },
   };
   G.game = game;
-  game.settings = { sound: true, music: true, view: '3d', quality: 'high', difficulty: 'normal' };
+  game.settings = { sound: true, music: true, view: '3d', quality: 'high', difficulty: 'normal', camera: 'fp' };
   try {
     const saved = localStorage.getItem(SETTINGS_KEY);
     if (saved) Object.assign(game.settings, JSON.parse(saved));
@@ -137,6 +137,8 @@
       toggleMute();
     } else if (e.code === 'KeyV' && !e.repeat) {
       toggleView();
+    } else if (e.code === 'KeyC' && !e.repeat) {
+      cycleCamera(1);
     } else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
       togglePause();
     }
@@ -156,6 +158,7 @@
       else if (code === 'Restart') restartZone();
       else if (code === 'Mute') toggleMute();
       else if (code === 'View') toggleView();
+      else if (code === 'Camera') cycleCamera(1);
       else if (code === 'Pause') togglePause();
     };
     const up = (e) => { e.preventDefault(); if (KEY_DIRS[code]) popDir(code); };
@@ -275,6 +278,16 @@
     else if ((code === 'Escape' || code === 'KeyP' || code === 'Pause') && game.menu.back) game.menu.back();
     else if (code === 'KeyM' || code === 'Mute') toggleMute();
     else if (code === 'KeyV' || code === 'View') toggleView();
+    else if (code === 'KeyC' || code === 'Camera') cycleCamera(1);
+  }
+  const CAMERAS = { fp: 'Pirmuoju asmeniu', tp: 'Iš už nugaros', top: 'Iš viršaus' };
+  function cycleCamera(d) {
+    const order = ['fp', 'tp', 'top'];
+    const i = order.indexOf(game.settings.camera);
+    game.settings.camera = order[(i + (d || 1) + order.length) % order.length];
+    saveSettings();
+    dirStack.length = 0;
+    if (game.state === 'play') toast(`Kamera: ${CAMERAS[game.settings.camera]} (C)`);
   }
 
   function mainMenu() {
@@ -307,6 +320,7 @@
           cycle: () => { st.music = !st.music; saveSettings(); G.audio.setMusic(st.music); },
         },
         { label: 'Vaizdas', value: () => (game.view === '3d' ? '3D' : '2D'), cycle: () => toggleView() },
+        { label: 'Kamera (3D)', value: () => CAMERAS[game.settings.camera] || CAMERAS.fp, cycle: (d) => cycleCamera(d) },
         {
           label: 'Grafikos kokybė', value: () => (st.quality === 'high' ? 'Aukšta' : 'Žema (greitesnė)'),
           cycle: () => { st.quality = st.quality === 'high' ? 'low' : 'high'; applySettings(); saveSettings(); },
@@ -330,7 +344,9 @@
       title: 'Kaip žaisti', back: mainMenu,
       lines: [
         'Surink 12 žvaigždės šukių ir sunešk jas prie altoriaus Grinčo oloje iki Kūčių vidurnakčio.',
-        'Rodyklės / WASD – eiti. Tarpas / Enter – kalbėti. R – zona iš naujo. P / Esc – pauzė. M – garsas. V – 2D/3D.',
+        'Pirmuoju asmeniu: ▲ / W – eiti pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti. Kitose kamerose rodyklės veda tiesiai į tą pusę.',
+        'Tarpas / Enter – kalbėti. R – zona iš naujo. P / Esc – pauzė. M – garsas. V – 2D/3D. C – kamera.',
+        'Minižemėlapis viršuje dešinėje rodo šukes (geltona), vartus (violetinė) ir šešėlius (raudona).',
         'Ant ledo slysti, kol atsitrenki. Tiltai lūžta, kai nuo jų nulipi. Tamsoje saugokis šešėlių.',
         'Įkritus ar pagavus šešėliui – bauda ir grįžimas į zonos pradžią. Surinktos šukės lieka.',
         'Žaidimas išsaugomas kiekvienos zonos pradžioje – meniu gali spausti „Tęsti“.',
@@ -430,6 +446,7 @@
     game.levelShards = 0;
     game.collectedHere = new Set();
     game.levelShardTotal = game.level.map.join('').split('*').length - 1;
+    game.explored = new Set();
     buildGrid();
     game.player.safe = 0;
     G.disruptions.call('levelStart', game, game.level);
@@ -445,7 +462,7 @@
         const c = game.grid[y][x];
         if (c === 'P') {
           game.grid[y][x] = '.';
-          Object.assign(game.player, { x, y, fx: x, fy: y, startX: x, startY: y, t: 1, moving: false, dx: 0, dy: 1 });
+          Object.assign(game.player, { x, y, fx: x, fy: y, startX: x, startY: y, t: 1, moving: false, dx: 0, dy: 1, turnCd: 0 });
         } else if (c === 'h' || c === 'v') {
           game.grid[y][x] = '.';
           const dx = c === 'h' ? 1 : 0, dy = c === 'v' ? 1 : 0;
@@ -456,6 +473,23 @@
       }
     }
     game.player.safe = 1.0;
+    game.player.face = startFacing();
+  }
+
+  // Pirmojo asmens režime elfas pradžioje žiūri ten, kur daugiausia laisvos vietos
+  function startFacing() {
+    const p = game.player;
+    let best = { dx: 0, dy: 1 }, bestN = -1;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      let n = 0;
+      for (let k = 1; k < 6; k++) {
+        const t = game.grid[p.y + dy * k] && game.grid[p.y + dy * k][p.x + dx * k];
+        if (!t || isBlocked(t) || isWater(t)) break;
+        n++;
+      }
+      if (n > bestN) { bestN = n; best = { dx, dy }; }
+    }
+    return best;
   }
 
   function respawn() {
@@ -608,16 +642,41 @@
       p.t += dt / p.dur;
       if (p.t >= 1) { p.t = 1; p.moving = false; arrive(); }
     }
+    if (p.turnCd > 0) p.turnCd -= dt;
     if (!p.moving && game.isPlaying()) {
       const d = currentDir();
-      if (d) {
+      if (!d) p.turnCd = 0;
+      else if (relativeControls()) {
+        // Pirmasis asmuo: ▲ – pirmyn, ▼ – atgal, ◀ ▶ – pasisukti.
+        // Trukdžiai (pvz. apversti ženklai) sukeičia ir posūkius.
+        const mv = { dx: d[0], dy: d[1] };
+        G.disruptions.call('modifyInput', game, mv);
+        if (mv.dx !== 0) {
+          if (p.turnCd <= 0) {
+            const f = p.face;
+            p.face = mv.dx > 0 ? { dx: -f.dy, dy: f.dx } : { dx: f.dy, dy: -f.dx };
+            p.turnCd = 0.28;
+            G.audio.noise(0.06, { filter: 'highpass', freq: 2500, vol: 0.04 });
+          }
+        } else if (mv.dy !== 0) {
+          const k = -mv.dy; // 1 – pirmyn, -1 – atgal
+          tryStep(p.face.dx * k, p.face.dy * k, false);
+        }
+      } else {
         // Trukdžiai gali pakeisti valdymą (pvz. apversti ženklai sukeičia kairę su dešine)
         const mv = { dx: d[0], dy: d[1] };
         G.disruptions.call('modifyInput', game, mv);
         tryStep(mv.dx, mv.dy, false);
       }
     }
+    // ištyrinėti langeliai (minižemėlapiui)
+    const r = game.level.dark ? 2 : 99;
+    for (let y = Math.max(0, p.y - r); y <= Math.min(ROWS - 1, p.y + r); y++) {
+      for (let x = Math.max(0, p.x - r); x <= Math.min(COLS - 1, p.x + r); x++) game.explored.add(y * COLS + x);
+    }
   }
+  function relativeControls() { return is3d() && game.settings.camera === 'fp'; }
+  game.relativeControls = relativeControls;
 
   // ---------- Šešėliai ----------
   function enemyBlocked(x, y) {
@@ -1145,7 +1204,59 @@
     return lines;
   }
 
+  // Minižemėlapis 3D kameroms (ypač pirmuoju asmeniu). Tamsiose zonose rodo tik ištyrinėtą dalį.
+  const MINI_COL = {
+    '#': '#5a6378', 'T': '#2f6b3a', '.': '#dfe7f2', 'g': '#dfe7f2', 'd': '#ffffff', 'i': '#8fd0f0',
+    '~': '#163a66', 'x': '#163a66', 'b': '#a9d6ee', 'S': '#d23a3a', 'A': '#d9b44a',
+  };
+  function drawMinimap() {
+    const s = 6, mw = COLS * s, mh = ROWS * s;
+    const x0 = W - mw - 10, y0 = 36;
+    ctx.fillStyle = 'rgba(6,10,26,0.88)';
+    ctx.fillRect(x0 - 4, y0 - 4, mw + 8, mh + 8);
+    ctx.strokeStyle = 'rgba(217,180,74,0.6)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 - 4.5, y0 - 4.5, mw + 9, mh + 9);
+    const dark = !!game.level.dark;
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (dark && !game.explored.has(y * COLS + x)) continue;
+        const t = game.grid[y][x];
+        let c = MINI_COL[t] || MINI_COL['.'];
+        if (t === 'E') c = exitOpen() ? '#b48cff' : '#4a3b5a';
+        ctx.fillStyle = c;
+        ctx.globalAlpha = t === '#' ? 0.8 : 0.9;
+        ctx.fillRect(x0 + x * s, y0 + y * s, s, s);
+        if (t === '*' && Math.floor(game.time * 3) % 2 === 0) {
+          ctx.fillStyle = '#ffd24a';
+          ctx.fillRect(x0 + x * s - 1, y0 + y * s - 1, s + 2, s + 2);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    const p = game.player;
+    for (const e of game.enemies) {
+      if (dark && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 3) continue;
+      ctx.fillStyle = '#ff4a5a';
+      ctx.fillRect(x0 + (e.fx + (e.x - e.fx) * e.t) * s + 1, y0 + (e.fy + (e.y - e.fy) * e.t) * s + 1, s - 2, s - 2);
+    }
+    // elfas – rodyklė žiūrėjimo kryptimi
+    const px = x0 + ((p.fx + (p.x - p.fx) * p.t) + 0.5) * s, py = y0 + ((p.fy + (p.y - p.fy) * p.t) + 0.5) * s;
+    const f = game.settings.camera === 'fp' ? p.face : { dx: p.dx, dy: p.dy };
+    const a = Math.atan2(f.dy, f.dx);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(a);
+    ctx.fillStyle = '#3cff7a';
+    ctx.strokeStyle = '#08200f';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -4); ctx.lineTo(-2, 0); ctx.lineTo(-4, 4); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawHUD() {
+    if (is3d() && game.settings.camera !== 'top' && game.explored) drawMinimap();
     ctx.fillStyle = 'rgba(8,12,30,0.78)';
     ctx.fillRect(0, 0, W, 28);
     ctx.font = `bold 13px ${FONT}`;
@@ -1174,10 +1285,11 @@
   function drawToasts() {
     ctx.font = `bold 14px ${FONT}`;
     ctx.textAlign = 'center';
-    game.toasts.forEach((t, i) => {
+    let y = 52;
+    game.toasts.forEach((t) => {
       const a = Math.min(1, t.t * 6, (t.life - t.t) * 2);
-      const y = 52 + i * 30;
-      const lines = wrapText(t.text, W - 120);
+      // kai rodomas minižemėlapis, pranešimai siauresni, kad jo neuždengtų
+      const lines = wrapText(t.text, is3d() && game.settings.camera !== 'top' && game.state === 'play' ? W - 330 : W - 120);
       const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 24;
       const h = lines.length * 18 + 8;
       ctx.fillStyle = `rgba(10,14,35,${0.85 * a})`;
@@ -1186,6 +1298,7 @@
       ctx.fillStyle = t.color;
       lines.forEach((l, k) => ctx.fillText(l, W / 2, y + k * 18));
       ctx.globalAlpha = 1;
+      y += h + 6; // kitas pranešimas po šiuo (net jei šis kelių eilučių)
     });
   }
 
