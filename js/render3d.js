@@ -100,6 +100,19 @@
     tile: (x, y, h) => new THREE.Vector3(x + 0.5, h || 0, y + 0.5),
   };
   R3.api = R;
+  R3.renderer = renderer;
+  R3.MOBILE = MOBILE;
+
+  // Grafikos kokybė: „low“ – be šešėlių ir mažesnė raiška (silpnesniems telefonams)
+  let quality = 'high';
+  R3.setQuality = function (q) {
+    quality = q === 'low' ? 'low' : 'high';
+    sun.castShadow = quality === 'high';
+    renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2));
+    lastW = 0; // priverstinai perskaičiuoti dydį
+    if (R3.onQuality) R3.onQuality(quality);
+  };
+  R3.getQuality = () => quality;
 
   // ---------- Veikėjai ----------
   const elf = M.elf();
@@ -371,6 +384,13 @@
       camera.updateProjectionMatrix();
     }
   }
+
+  R3.resize = function (cam) {
+    const w = canvas3d.clientWidth, h = canvas3d.clientHeight;
+    if (!w || !h) return;
+    resize();
+    if (cam && cam.aspect !== w / h) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  };
 
   R3.render = function (game) {
     const now = performance.now();
