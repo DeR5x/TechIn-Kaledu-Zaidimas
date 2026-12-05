@@ -33,7 +33,13 @@ Nuo gruodžio 5 d. žaidimas rodomas **3D** su [Three.js](https://threejs.org):
 
 - kamera sklandžiai seka elfą iš viršaus, kad sienos ir eglės neuždengtų kelio;
 - kiekvienas langelis turi savo 3D modelį: sniegas, blizgus ledas, banguojantis vanduo, tiltų lentos, eglės su sniego kepurėmis, vartai, žvaigždės altorius;
-- elfas, Kalėdų Senelis ir šešėliai sudėti iš 3D figūrų, o elfas einant pašokinėja;
+- elfas turi rankas, dryžuotas kojines, riestanosius batus, veidą ir ilgą kepurę su varpeliu, o einant mosuoja rankomis ir kojomis. Tamsiose zonose jis neša žibintą;
+- Kalėdų Senelis su akiniais, barzda ir dovanų maišu mojuoja, kol su juo pasikalbi;
+- Grinčo šešėliai turi žalias akis, nagus ir dūmų uodegą;
+- eglės su sniegu ir žaisliukais, rąstų tvoros, akmenys, samanotos uolos, olos kolonos su šviečiančiais kristalais;
+- šukės yra kristalų sankaupos su šviesos stulpu, vartai – akmeninė arka su girlianda ir užrakintomis durimis, o altorių juosia 12 kristalų, kurie užsidega pagal surinktas šukes;
+- aplink zonas: žibintai, dovanos, saldainių lazdelės, besmegeniai, švytintys grybai, ledkalniai, stalagmitai ir krūvelė neatplėštų laiškų prie altoriaus;
+- pasikartojantys daiktai piešiami per InstancedMesh, todėl šimtai detalių veikia sklandžiai;
 - saulė meta tikrus šešėlius, o tamsiame miške ir oloje matai tik tiek, kiek apšviečia elfo žibintas;
 - visi Grinčo trukdžiai turi savo 3D vaizdą: pusnys, varvekliai ant uolų atplaišų, krentančios anglys, besisukantys ženklai.
 
@@ -78,7 +84,8 @@ js/audio.js              sintezuoti garsai ir muzika (Web Audio API)
 js/disruptions.js        Grinčo trukdžių sistema
 js/disruptions/          po vieną failą kiekvienam trukdžiui (_sablonas.js – pavyzdys)
 js/game.js               žaidimo variklis: judėjimas, zonos, 2D piešimas, sąsaja
-js/render3d.js           3D variklis (Three.js): scena, kamera, šviesos, modeliai
+js/models3d.js           3D modeliai: elfas, Senelis, šešėliai, eglės, sienos, vartai, altorius...
+js/render3d.js           3D variklis (Three.js): scena, kamera, šviesos, zonų statyba
 js/vendor/three.min.js   Three.js r128 biblioteka (MIT licencija)
 tools/check-levels.js    patikra, ar visas zonas įmanoma įveikti
 ```
