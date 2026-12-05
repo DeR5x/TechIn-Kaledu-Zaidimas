@@ -109,15 +109,23 @@ G.disruptions.register({
   // 3D režime laikmatis rodomas ekrano viršuje
   drawScreen(game, ctx) {
     if (this.reversed <= 0 || game.state !== 'play' || !game.api.is3d()) return;
-    const w = 200, x = game.W / 2 - w / 2, y = 34;
-    ctx.fillStyle = 'rgba(25,10,40,0.85)';
-    ctx.fillRect(x, y, w, 26);
-    ctx.fillStyle = '#c77dff';
-    ctx.fillRect(x, y + 22, w * this.reversed / this.DURATION, 4);
+    const ui = game.ui, w = 210, x = game.W / 2 - w / 2, y = 44;
+    ui.panel(x, y, w, 30, { r: 15, accent: '#c77dff', border: 'rgba(199,125,255,0.5)' });
+    ui.icon('swap', x + 18, y + 15, 9);
+    ctx.font = `bold 12px ${ui.font}`;
     ctx.fillStyle = '#f2e3ff';
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`⇄ Kairė ↔ dešinė  ${this.reversed.toFixed(1)} s`, game.W / 2, y + 16);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Kairė ↔ dešinė', x + 34, y + 12);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${this.reversed.toFixed(1)} s`, x + w - 12, y + 12);
+    ui.rr(x + 34, y + 21, w - 46, 4, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fill();
+    ui.rr(x + 34, y + 21, (w - 46) * this.reversed / this.DURATION, 4, 2);
+    ctx.fillStyle = '#c77dff';
+    ctx.fill();
+    ctx.textBaseline = 'alphabetic';
   },
 
   // ---------- 3D ----------
