@@ -103,6 +103,13 @@ G.audio = (function () {
     tone, noise,
     sfx: {
       step() { tone(180 + Math.random() * 40, 0.06, { type: 'triangle', vol: 0.05 }); },
+      // žingsniai pagal paviršių
+      snowStep() { noise(0.09, { filter: 'bandpass', freq: 900 + Math.random() * 500, vol: 0.12 }); },
+      iceStep() { tone(1600 + Math.random() * 300, 0.04, { type: 'sine', vol: 0.04 }); noise(0.05, { filter: 'highpass', freq: 4000, vol: 0.05 }); },
+      woodStep() { tone(140 + Math.random() * 30, 0.08, { type: 'square', vol: 0.05 }); noise(0.05, { filter: 'lowpass', freq: 600, vol: 0.08 }); },
+      stoneStep() { noise(0.06, { filter: 'lowpass', freq: 1200, vol: 0.09 }); },
+      bump() { tone(90, 0.12, { type: 'sine', slideTo: 60, vol: 0.18 }); noise(0.08, { freq: 400, vol: 0.12 }); },
+      turn() { noise(0.07, { filter: 'highpass', freq: 2500, vol: 0.035 }); },
       slide() { noise(0.12, { filter: 'highpass', freq: 3000, vol: 0.05 }); },
       shard() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.18, delay: i * 0.07 })); },
       crack() { noise(0.15, { filter: 'bandpass', freq: 1500, vol: 0.25 }); },

@@ -81,9 +81,11 @@
   }
   const isWater = t => t === '~' || t === 'x';
   function exitOpen() {
-    if (game.level.theme === 'hub') return game.talkedToSanta;
-    return game.levelShards >= game.levelShardTotal;
+    const base = game.level.theme === 'hub' ? game.talkedToSanta : game.levelShards >= game.levelShardTotal;
+    return base && !lockReason();
   }
+  // Trukdžiai gali papildomai užrakinti vartus (pvz. trūksta rakto dalių)
+  function lockReason() { return G.disruptions.first('lockReason', game); }
   function isBlocked(t) {
     if (t === '#' || t === 'T' || t === 'S') return true;
     if (t === 'E') return !exitOpen();
@@ -97,7 +99,7 @@
 
   // ---------- Viešos funkcijos trukdžiams ----------
   game.api = {
-    tileAt, setTile, isWater, isBlocked, exitOpen: () => exitOpen(), is3d: () => is3d(),
+    tileAt, setTile, isWater, isBlocked, exitOpen: () => exitOpen(), lockReason: () => lockReason(), is3d: () => is3d(),
     toast: (text, color, kind) => toast(text, color, kind),
     shake: (sec) => { game.shakeT = Math.max(game.shakeT, sec || 0.3); },
     flash: (rgb, sec) => { game.flashColor = rgb || '255,255,255'; game.flashT = sec || 0.3; },
@@ -116,6 +118,14 @@
   };
   const dirStack = [];
   let actionQueued = false;
+  // Paspaudimų buferis: trumpas paspaudimas judant neprapuola, o įvykdomas iškart po žingsnio
+  let pressBuf = null;         // { code, t }
+  let shiftHeld = false;       // Shift + ◀ ▶ – žingsnis į šoną
+  function bufferPress(code) { pressBuf = { code, t: game.time }; }
+  function bufferedDir() {
+    if (!pressBuf || game.time - pressBuf.t > 0.35) return null;
+    return KEY_DIRS[pressBuf.code] || null;
+  }
 
   function pushDir(name) { if (!dirStack.includes(name)) dirStack.push(name); }
   function popDir(name) { const i = dirStack.indexOf(name); if (i >= 0) dirStack.splice(i, 1); }
@@ -130,7 +140,8 @@
       menuKey(e.code);
       return;
     }
-    if (KEY_DIRS[e.code]) { pushDir(e.code); e.preventDefault(); return; }
+    if (e.key === 'Shift') shiftHeld = true;
+    if (KEY_DIRS[e.code]) { pushDir(e.code); if (!e.repeat) bufferPress(e.code); e.preventDefault(); return; }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
       if (!e.repeat) actionQueued = true;
       e.preventDefault();
@@ -143,8 +154,8 @@
       togglePause();
     }
   });
-  window.addEventListener('keyup', (e) => { if (KEY_DIRS[e.code]) popDir(e.code); });
-  window.addEventListener('blur', () => { dirStack.length = 0; });
+  window.addEventListener('keyup', (e) => { if (e.key === 'Shift') shiftHeld = false; if (KEY_DIRS[e.code]) popDir(e.code); });
+  window.addEventListener('blur', () => { dirStack.length = 0; shiftHeld = false; });
 
   // Lietimui: mygtukai su data-key atributu (žr. index.html)
   document.querySelectorAll('[data-key]').forEach((btn) => {
@@ -153,7 +164,7 @@
       e.preventDefault();
       G.audio.unlock();
       if (game.menu && !game.dialog) { menuKey(code); return; }
-      if (KEY_DIRS[code]) pushDir(code);
+      if (KEY_DIRS[code]) { pushDir(code); bufferPress(code); }
       else if (code === 'Action') actionQueued = true;
       else if (code === 'Restart') restartZone();
       else if (code === 'Mute') toggleMute();
@@ -176,6 +187,8 @@
     for (const r of rects) if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) return r.i;
     return -1;
   }
+  // Telefone: bakstelėjimas – veiksmas, braukimas ← → – pasisukti, ↑ – eiti (laikant – eina toliau), ↓ – atgal
+  let swipe = null;
   canvas.addEventListener('pointerdown', (e) => {
     G.audio.unlock();
     if (game.menu && !game.dialog) {
@@ -183,8 +196,25 @@
       if (i >= 0) { game.menu.sel = i; menuActivate(); }
       return;
     }
-    actionQueued = true;
+    swipe = { x: e.clientX, y: e.clientY, t: performance.now(), dir: null };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nieko */ }
   });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!swipe || swipe.dir || game.dialog || game.state !== 'play') return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if (Math.hypot(dx, dy) < 28) return;
+    swipe.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    bufferPress(swipe.dir);
+    if (swipe.dir === 'ArrowUp' || swipe.dir === 'ArrowDown') pushDir(swipe.dir);   // laikant pirštą – eina toliau
+  });
+  const endSwipe = () => {
+    if (!swipe) return;
+    if (swipe.dir) popDir(swipe.dir);
+    else if (performance.now() - swipe.t < 500) actionQueued = true;   // trumpas bakstelėjimas
+    swipe = null;
+  };
+  canvas.addEventListener('pointerup', endSwipe);
+  canvas.addEventListener('pointercancel', endSwipe);
   canvas.addEventListener('pointermove', (e) => {
     if (!game.menu || game.dialog) return;
     const i = hitMenu(toGame(e));
@@ -322,7 +352,8 @@
       title: 'Kaip žaisti', back: mainMenu,
       lines: [
         'Surink 12 žvaigždės šukių ir sunešk jas prie altoriaus Grinčo oloje iki Kūčių vidurnakčio.',
-        '▲ / W – eiti pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti.',
+        '▲ / W – eiti pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti (galima ir einant). Shift + ◀ ▶ – žingsnis į šoną.',
+        'Telefone: brauk ← → – pasisukti, ↑ – eiti (laikyk pirštą – eis toliau), ↓ – atgal, bakstelėk – kalbėti.',
         'Tarpas / Enter – kalbėti. R – zona iš naujo. P / Esc – pauzė. M – garsas.',
         'Minižemėlapis viršuje dešinėje rodo šukes (geltona), vartus (violetinė) ir šešėlius (raudona).',
         'Ant ledo slysti, kol atsitrenki. Tiltai lūžta, kai nuo jų nulipi. Tamsoje saugokis šešėlių.',
@@ -507,8 +538,15 @@
     p.dx = dx; p.dy = dy;
     const nx = p.x + dx, ny = p.y + dy;
     const t = tileAt(nx, ny);
-    if (isBlocked(t)) { if (!slide) bump(t); return false; }
-    if (isWater(t) && !slide) return false;
+    if (isBlocked(t) || (isWater(t) && !slide)) {
+      if (!slide && !(p.bumpT > 0)) {
+        p.bumpT = 0.22;                 // kamera trumpam „atsitrenkia“
+        if (t !== 'S' && t !== 'E' && game.time - (p.lastBump || -9) > 0.7) sfx.bump();
+        p.lastBump = game.time;
+      }
+      if (!slide) bump(t);
+      return false;
+    }
     leaveTile(p.x, p.y);
     p.fx = p.x; p.fy = p.y;
     p.x = nx; p.y = ny;
@@ -517,7 +555,12 @@
     const step = { fromX: p.fx, fromY: p.fy, toX: nx, toY: ny, from: tileAt(p.fx, p.fy), to: t, slide, mul: 1 };
     G.disruptions.call('stepTime', game, step);
     p.dur = (slide ? SLIDE_TIME : WALK_TIME) * step.mul;
-    if (!slide) sfx.step();
+    if (!slide) {
+      if (t === 'i') sfx.iceStep();
+      else if (t === 'b') sfx.woodStep();
+      else if (game.level.theme === 'cave') sfx.stoneStep();
+      else if (t !== 'd') sfx.snowStep();
+    }
     return true;
   }
 
@@ -527,7 +570,8 @@
     if (t === 'E') {
       game.bumpCooldown = 1.2;
       sfx.locked();
-      toast(game.level.theme === 'hub' ? S.exitLockedHub : S.exitLocked, '#ffd27a');
+      const baseOpen = game.level.theme === 'hub' ? game.talkedToSanta : game.levelShards >= game.levelShardTotal;
+      toast(baseOpen && lockReason() ? lockReason() : game.level.theme === 'hub' ? S.exitLockedHub : S.exitLocked, '#ffd27a');
     }
   }
 
@@ -566,7 +610,10 @@
     const n = game.shards;
     const zoneDone = game.levelShards >= game.levelShardTotal;
     showDialog([{ who: `Šukės atsiminimas · ${n}/${TOTAL_SHARDS}`, text: S.memories[n - 1] || '...' }], () => {
-      if (zoneDone && game.level.theme !== 'cave') { sfx.open(); toast(S.zoneDone, '#a8ffb0'); }
+      if (zoneDone && game.level.theme !== 'cave') {
+        if (lockReason()) toast('Visos šukės surinktos! ' + lockReason(), '#ffd27a');
+        else { sfx.open(); toast(S.zoneDone, '#a8ffb0'); }
+      }
       if (zoneDone && game.level.theme === 'cave') { sfx.open(); toast('Visos šukės surinktos! Nešk jas prie altoriaus.', '#a8ffb0'); }
     });
   }
@@ -621,30 +668,37 @@
       if (p.t >= 1) { p.t = 1; p.moving = false; arrive(); }
     }
     if (p.turnCd > 0) p.turnCd -= dt;
-    if (!p.moving && game.isPlaying()) {
-      const d = currentDir();
+    if (p.bumpT > 0) p.bumpT -= dt;
+    if (game.isPlaying()) {
+      const held = currentDir();
+      const d = held || bufferedDir();
       if (!d) p.turnCd = 0;
-      else if (relativeControls()) {
-        // Pirmasis asmuo: ▲ – pirmyn, ▼ – atgal, ◀ ▶ – pasisukti.
-        // Trukdžiai (pvz. apversti ženklai) sukeičia ir posūkius.
+      if (d && relativeControls()) {
+        // Pirmasis asmuo: ▲ – pirmyn, ▼ – atgal, ◀ ▶ – pasisukti (galima ir einant),
+        // Shift + ◀ ▶ – žingsnis į šoną. Trukdžiai (apversti ženklai) sukeičia kairę su dešine.
         const mv = { dx: d[0], dy: d[1] };
         G.disruptions.call('modifyInput', game, mv);
-        if (mv.dx !== 0) {
+        if (mv.dx !== 0 && !shiftHeld) {
           if (p.turnCd <= 0) {
             const f = p.face;
             p.face = mv.dx > 0 ? { dx: -f.dy, dy: f.dx } : { dx: f.dy, dy: -f.dx };
-            p.turnCd = 0.28;
-            G.audio.noise(0.06, { filter: 'highpass', freq: 2500, vol: 0.04 });
+            p.turnCd = 0.24;
+            pressBuf = null;
+            sfx.turn();
           }
-        } else if (mv.dy !== 0) {
-          const k = -mv.dy; // 1 – pirmyn, -1 – atgal
-          tryStep(p.face.dx * k, p.face.dy * k, false);
+        } else if (!p.moving) {
+          let sx, sy;
+          if (mv.dx !== 0) { sx = -p.face.dy * mv.dx; sy = p.face.dx * mv.dx; }   // į šoną
+          else { const k = -mv.dy; sx = p.face.dx * k; sy = p.face.dy * k; }      // pirmyn / atgal
+          tryStep(sx, sy, false);
+          pressBuf = null;
         }
-      } else {
-        // Trukdžiai gali pakeisti valdymą (pvz. apversti ženklai sukeičia kairę su dešine)
+      } else if (d && !p.moving) {
+        // atsarginis 2D: rodyklės veda tiesiai į tą pusę
         const mv = { dx: d[0], dy: d[1] };
         G.disruptions.call('modifyInput', game, mv);
         tryStep(mv.dx, mv.dy, false);
+        pressBuf = null;
       }
     }
     // ištyrinėti langeliai (minižemėlapiui)
@@ -692,6 +746,7 @@
     });
     game.zoneStart = { shards: 0, clock: START_MIN };
     dirStack.length = 0;
+    G.disruptions.call('newGame', game);
   }
 
   // Naujas žaidimas: kino įžanga (žvaigždė sudūžta), tada dirbtuvės
@@ -1209,6 +1264,7 @@
       }
     }
     ctx.globalAlpha = 1;
+    G.disruptions.call('minimap', game, ctx, x0, y0, s);   // trukdžiai gali pažymėti savo daiktus
     const p = game.player;
     for (const e of game.enemies) {
       if (dark && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 3) continue;
@@ -1446,7 +1502,7 @@
   function drawToasts() {
     const narrow = is3d() && game.state === 'play';
     const maxW = narrow ? 290 : 400;
-    let y = 46;
+    let y = game.state === 'play' ? 72 : 46;
     for (const t of game.toasts) {
       const kind = t.kind || TOAST_KIND[t.color] || 'info';
       const inA = easeOut(t.t * 5), outA = Math.min(1, (t.life - t.t) / 0.4);

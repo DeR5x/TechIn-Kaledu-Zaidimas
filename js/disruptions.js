@@ -19,6 +19,8 @@
  *     drawTile(game, ctx, x, y, t) {},// nupiešk savo langelį (pvz. 'd'), jau ant sniego
  *     modifyInput(game, mv) {},       // pakeisk mv.dx / mv.dy (žaidėjo norima kryptis)
  *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
+ *     lockReason(game) {},            // grąžink tekstą, jei zonos vartai turi likti užrakinti
+ *     newGame(game) {},               // pradedant naują žaidimą (išvalyk savo būseną)
  *
  *   3D režimui (js/render3d.js, Three.js):
  *     scene3d(game, R, dt) {},        // kurk / judink 3D objektus; dėk juos į R.dyn
@@ -45,6 +47,17 @@ G.disruptions = {
 
   active() {
     return this.list.filter(d => d.enabled);
+  },
+
+  // Grąžina pirmą ne tuščią atsakymą (pvz. lockReason – kodėl vartai užrakinti)
+  first(hook, ...args) {
+    for (const d of this.active()) {
+      if (typeof d[hook] === 'function') {
+        try { const r = d[hook](...args); if (r) return r; }
+        catch (e) { console.error(`Trukdis "${d.id}" (${hook}):`, e); }
+      }
+    }
+    return null;
   },
 
   // Iškviečia visų aktyvių trukdžių nurodytą funkciją. Klaida viename trukdyje

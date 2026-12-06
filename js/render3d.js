@@ -105,6 +105,19 @@
     tile: (x, y, h) => new THREE.Vector3(x + 0.5, h || 0, y + 0.5),
   };
   R3.api = R;
+  R.exitFacing = function (game, x, y) {
+    let best = { dx: 0, dy: 1 }, bestN = -1;
+    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
+      let n = 0;
+      for (let k = 1; k < 8; k++) {
+        const t = game.api.tileAt(x + dx * k, y + dy * k);
+        if (t === '#' || t === 'T') break;
+        n++;
+      }
+      if (n > bestN) { bestN = n; best = { dx, dy }; }
+    }
+    return best;
+  };
   R3.renderer = renderer;
   R3.MOBILE = MOBILE;
 
@@ -126,7 +139,7 @@
   const elfShadow = H.decal(0x000000, 0.25);
   elfShadow.scale.setScalar(0.65);
   scene.add(elfShadow);
-  let walkPhase = 0, camYaw = 0, snapYaw = true;
+  let walkPhase = 0, camYaw = 0, yawVel = 0, snapYaw = true;
 
   const enemyPool = [];
 
@@ -505,7 +518,13 @@
     const th = theme;
     switch (t) {
       case '*': return M.shard();
-      case 'E': return M.exit(() => game.api.exitOpen());
+      case 'E': {
+        // vartai atsukti į ilgiausią laisvą taką, kuriuo prie jų prieinama
+        const f = R.exitFacing(game, x, y);
+        const g = M.exit(() => game.api.exitOpen());
+        g.rotation.y = Math.atan2(f.dx, f.dy);
+        return g;
+      }
       case 'A': return M.altar(() => game.shards, game.TOTAL_SHARDS);
       case 'S': {
         const s = M.santa();
@@ -707,24 +726,45 @@
 
     // kamera
     if (mode === 'fp') {
-      // pirmuoju asmeniu: akių aukštyje, sklandūs posūkiai, žingsnių siūbavimas
+      // pirmuoju asmeniu: akių aukštyje, spyruoklinis posūkis su lengvu pasvirimu,
+      // žingsnių siūbavimas, „atsitrenkimas“ į sieną, platesnis vaizdas slystant
       const wantYaw = Math.atan2(face.dx, -face.dy);
       let dy = wantYaw - camYaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
-      camYaw += dy * Math.min(1, dt * 12);
-      if (snapYaw) { camYaw = wantYaw; snapYaw = false; }
-      const bob = moving ? Math.sin(walkPhase * Math.PI * 2) * 0.03 : Math.sin(game.time * 1.6) * 0.006;
+      if (snapYaw) { camYaw = wantYaw; yawVel = 0; snapYaw = false; dy = 0; }
+      // kritiškai slopinama spyruoklė – greitai, bet be trūkčiojimo
+      const K = 140, Dm = 2 * Math.sqrt(K);
+      const n = Math.max(1, Math.ceil(dt / 0.008));       // keli smulkūs žingsneliai – stabilu ir lėtame telefone
+      for (let i = 0; i < n; i++) {
+        let e = wantYaw - camYaw;
+        while (e > Math.PI) e -= Math.PI * 2;
+        while (e < -Math.PI) e += Math.PI * 2;
+        yawVel += (e * K - yawVel * Dm) * (dt / n);
+        camYaw += yawVel * (dt / n);
+      }
+      const sliding = p.moving && p.sliding;
+      const ph = walkPhase * Math.PI * 2;
+      const bob = moving ? Math.abs(Math.sin(ph)) * 0.045 - 0.02 : Math.sin(game.time * 1.6) * 0.006;
+      const sway = moving ? Math.sin(ph) * 0.025 : 0;
       const eye = 0.95 - R.elfSink * 1.4 + bob;
-      camera.fov = 72;
-      camera.position.set(px, eye, pz);
+      const fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
+      // atsitrenkimas: kamera pasislenka į priekį ir grįžta
+      const bumpK = p.bumpT > 0 ? Math.sin((1 - p.bumpT / 0.22) * Math.PI) * 0.07 : 0;
+      const wantFov = sliding ? 80 : 72;
+      camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 6);
+      camera.position.set(px + fx * bumpK - fz * sway, eye, pz + fz * bumpK + fx * sway);
       if (game.shakeT > 0) { camera.position.x += (Math.random() - 0.5) * 0.08; camera.position.y += (Math.random() - 0.5) * 0.08; }
-      camera.lookAt(px + Math.sin(camYaw) * 2, eye - 0.32, pz - Math.cos(camYaw) * 2);
-      // rankos: siūbuoja einant, išsitiesia slystant
-      const hs = moving ? Math.sin(walkPhase * Math.PI * 2) : 0;
-      hands.userData.left.position.set(-0.27, -0.3 + hs * 0.02, -0.45 + hs * 0.03);
-      hands.userData.right.position.set(0.27, -0.3 - hs * 0.02 + (game.level.dark ? 0.05 : 0), -0.45 - hs * 0.03);
-      const spread = p.moving && p.sliding ? 0.12 : 0;
+      camera.lookAt(camera.position.x + fx * 2, eye - 0.32, camera.position.z + fz * 2);
+      // pasvirimas sukantis ir slystant
+      const roll = Math.max(-0.08, Math.min(0.08, -yawVel * 0.012)) + (sliding ? Math.sin(game.time * 9) * 0.01 : 0);
+      camera.rotateZ(roll);
+      // rankos: siūbuoja einant, atsilieka sukantis, išsitiesia slystant
+      const hs = moving ? Math.sin(ph) : 0;
+      const lag = Math.max(-0.06, Math.min(0.06, yawVel * 0.01));
+      hands.userData.left.position.set(-0.27 + lag, -0.3 + hs * 0.02 - Math.abs(hs) * 0.01, -0.45 + hs * 0.03);
+      hands.userData.right.position.set(0.27 + lag, -0.3 - hs * 0.02 + (game.level.dark ? 0.05 : 0), -0.45 - hs * 0.03);
+      const spread = sliding ? 0.12 : 0;
       hands.userData.left.position.x -= spread; hands.userData.right.position.x += spread;
       camTarget.set(px, 0, pz);
     }
