@@ -42,7 +42,9 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 
 | Veiksmas | Klaviatūra | Pelė / telefonas |
 |---|---|---|
-| Eiti | ▲ / W – pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti | ▲ ▼ ◀ ▶ |
+| Eiti | ▲ / W – pirmyn, ▼ / S – atgal | ▲ ▼ arba braukti ↑ ↓ (laikant pirštą – eina toliau) |
+| Pasisukti (galima ir einant) | ◀ ▶ / A D | ◀ ▶ arba braukti ← → |
+| Žingsnis į šoną | Shift + ◀ ▶ | – |
 | Kalbėti / tęsti dialogą | Tarpas, Enter arba E | A arba bakstelėti ekraną |
 | Meniu | Rodyklės + Enter, Esc – atgal | Spausti meniu punktą |
 | Pauzė (tęsti, nustatymai, išsaugoti) | P arba Esc | II |
@@ -90,11 +92,13 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 3 | Varvekliai | Priartėjus varveklis sudreba, ant žemės atsiranda šešėlis, ir po sekundės jis nukrenta. Pataikius: bauda ir grįžimas į zonos pradžią | ✅ |
 | 4 | Anglių lietus | Kas 10–15 s netoli elfo nukrenta žėruojanti anglis (iš anksto matyti jos šešėlis). Ji sudūžta, ir juodi dūmai ~3 s užtemdo ekraną, o šešėliai ir varvekliai tuo metu veikia toliau | ✅ |
 | 5 | Apversti ženklai | Ant kelių stovi apsukti ženklai. Palietus ženklą, 5 s kairė tampa dešine, o dešinė – kaire (rodomas laikmatis) | ✅ |
-| 6 | – | – | ⏳ |
+| 6 | Užrakinti vartai | Grinčas užkabino žalią spyną su grandinėmis ant visų vartų. Kiekvienoje zonoje reikia surasti 3 auksines rakto dalis (galvutę, liemenį, barzdelę), ir tik tada vartai atsidaro. Dalys padėtos ant įrodyto sprendimo kelio, rodomos minižemėlapyje ir lizduose po šukių juosta | ✅ |
+| 7 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
-- **Pirmuoju asmeniu** kamera yra elfo akių aukštyje. Posūkiai sklandūs, žingsniai siūbuoja, o pusnyje kamera nusileidžia (elfas klimpsta). Sienos aukštesnės už akis, todėl miškas ir ola tampa tikru labirintu. Minižemėlapis tamsiose zonose rodo tik tai, ką jau ištyrinėjai.
+- **Pirmuoju asmeniu** kamera yra elfo akių aukštyje. Posūkiai valdomi spyruokle (greiti, bet be trūkčiojimo) su lengvu pasvirimu, žingsniai siūbuoja, atsitrenkus į sieną kamera „stuktelėja“, slystant vaizdas praplatėja, o pusnyje kamera nusileidžia (elfas klimpsta).
+- **Judėjimas:** pasisukti galima ir einant. Trumpi paspaudimai judant neprapuola (įvykdomi iškart po žingsnio). Shift + ◀ ▶ – žingsnis į šoną. Telefone valdoma braukimais. Žingsnių garsas priklauso nuo paviršiaus: sniegas girgžda, ledas skamba, tiltų lentos dunda, olos akmuo – tylus. Sienos aukštesnės už akis, todėl miškas ir ola tampa tikru labirintu. Minižemėlapis tamsiose zonose rodo tik tai, ką jau ištyrinėjai.
 - Danguje matyti žvaigždės, mėnulis ir šiaurės pašvaistė, horizonte – kalnai, o tarp jų – Ledinis kalnas su šviečiančiu langeliu.
 - Kiekvienas langelis turi savo 3D modelį: sniegas, blizgus ledas su įtrūkimais, banguojantis vanduo, tiltai su virvėmis, eglės su sniegu ir žaisliukais, rąstų tvoros, akmenys, samanotos uolos, olos kolonos su šviečiančiais kristalais.
 - Elfas turi rankas, dryžuotas kojines, riestanosius batus, veidą ir ilgą kepurę su varpeliu. Einant jis mosuoja rankomis ir kojomis, o tamsiose zonose neša žibintą.
