@@ -26,7 +26,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 - **3D variklis (Three.js):** detalūs modeliai, šešėliai, šviesos, banguojantis vanduo, sniegas, žvaigždėtas dangus su mėnuliu, šiaurės pašvaiste ir kalnais, kino scenos.
 - **Pilnas žaidimo apvalkalas:** pagrindinis meniu, nustatymai, pauzės meniu ir automatinis išsaugojimas („Tęsti“). Sąsaja vientiso stiliaus: stiklinės plokštės, pranešimai su ikonomis, šukių lizdai ir laikrodžio žiedas viršuje, dialogai su kalbėtojo portretu, klavišų užuominos.
 - **Garsai ir muzika:** viskas sugeneruota naršyklėje, be jokių atsisiųstų failų.
-- **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti.
+- **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti – kartu su Grinčo trukdžiais (plono ledo laukais ir rakto dalimis).
 
 ## ▶️ Kaip paleisti
 
@@ -93,7 +93,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 4 | Anglių lietus | Kas 10–15 s netoli elfo nukrenta žėruojanti anglis (iš anksto matyti jos šešėlis). Ji sudūžta, ir juodi dūmai ~3 s užtemdo ekraną, o šešėliai ir varvekliai tuo metu veikia toliau | ✅ |
 | 5 | Apversti ženklai | Ant kelių stovi apsukti ženklai. Palietus ženklą, 5 s kairė tampa dešine, o dešinė – kaire (rodomas laikmatis) | ✅ |
 | 6 | Užrakinti vartai | Grinčas užkabino žalią spyną su grandinėmis ant visų vartų. Kiekvienoje zonoje reikia surasti 3 auksines rakto dalis (galvutę, liemenį, barzdelę), ir tik tada vartai atsidaro. Dalys padėtos ant įrodyto sprendimo kelio, rodomos minižemėlapyje ir lizduose po šukių juosta | ✅ |
-| 7 | – | – | ⏳ |
+| 7 | Lūžtantis ledas | Grinčas palieka pėdsakus ant ledo. Dirbtuvių kieme, ežere, miške ir ant tiltų salos atsirado plono, įtrūkinėjusio ledo laukai: saugu eiti tik žaliais švytinčiais Grinčo pėdsakais, o kitur ledas su traškesiu lūžta ir elfas įkrenta į vandenį. Ant ežero pėdsakai dar ir sustabdo slydimą | ✅ |
+| 8 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 

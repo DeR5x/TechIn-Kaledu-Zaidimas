@@ -16,11 +16,22 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'levels.js'), 'utf8'), sandbox);
 const levels = sandbox.window.G.levels;
 
+// Grinčo trukdžiai, kurie keičia žemėlapį arba vartų sąlygas, tikrinami kartu.
+const dlist = [];
+sandbox.G.disruptions = { register: d => dlist.push(d) };
+const ddir = path.join(__dirname, '..', 'js', 'disruptions');
+for (const f of fs.readdirSync(ddir).filter(f => /^diena\d+.*\.js$/.test(f)).sort()) {
+  vm.runInContext(fs.readFileSync(path.join(ddir, f), 'utf8'), sandbox);
+}
+const transforms = process.env.NOFIELDS ? [] : dlist.filter(d => typeof d.transformRows === 'function');
+const keyGate = dlist.find(d => d.id === 'uzrakinti-vartai');
+
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let failed = false;
 
 for (const level of levels) {
-  const rows = level.map;
+  let rows = level.map;
+  for (const d of transforms) rows = d.transformRows(rows, level.id);
   const errors = [];
   if (rows.length !== 14) errors.push(`eilučių ${rows.length}, turi būti 14`);
   rows.forEach((r, i) => { if (r.length !== 20) errors.push(`eilutė ${i} ilgis ${r.length}`); });
@@ -34,6 +45,14 @@ for (const level of levels) {
   }));
   if (!start) errors.push('nėra P');
   const isFinal = rows.some(r => r.includes('A'));
+  const realShards = shards.length;
+  // rakto dalys (diena 6) – kaip papildomos šukės, be kurių vartai neatsidaro
+  const keys = (keyGate && keyGate.spots[level.id]) || [];
+  for (const [kx, ky] of keys) {
+    const c = rows[ky][kx];
+    if (c === '#' || c === 'T' || c === '~' || c === 'l') errors.push(`rakto dalis ant „${c}“ (${kx},${ky})`);
+    shards.push(kx + ',' + ky);
+  }
   const needShards = shards.length;
 
   const base = (x, y) => (y < 0 || y >= 14 || x < 0 || x >= 20) ? '#' : rows[y][x];
@@ -62,7 +81,7 @@ for (const level of levels) {
     const bi = bridges.indexOf(k);
     if (bi >= 0 && ((s.broken >> BigInt(bi)) & 1n)) return 'x';
     const si = shards.indexOf(k);
-    if (si >= 0 && (s.got >> si) & 1) return '.';
+    if (si >= 0 && (s.got >> si) & 1) return base(x, y) === '*' ? '.' : base(x, y);
     return base(x, y);
   }
   const count = m => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
@@ -71,7 +90,7 @@ for (const level of levels) {
     if (t === 'E' && count(s.got) < needShards) return true;
     return false;
   }
-  const water = t => t === '~' || t === 'x';
+  const water = t => t === '~' || t === 'x' || t === 'l';   // l – plonas ledas (lūžta)
 
   function step(s0, dx, dy) {
     let s = { ...s0, path: s0.path + ({ '1,0': 'R', '-1,0': 'L', '0,1': 'D', '0,-1': 'U' })[dx + ',' + dy] };
@@ -102,7 +121,7 @@ for (const level of levels) {
   }
   const ok = !errors.length && result;
   if (!ok) failed = true;
-  console.log(`${ok ? 'OK ' : 'KLAIDA'}  ${level.name.padEnd(28)} šukės: ${needShards}  ${errors.join('; ')}${result && result !== 'hub' ? '  sprendimas (' + result.length + ' ėj.): ' + result : ''}${!result && !errors.length ? '  NEĮVEIKIAMA' : ''}`);
+  console.log(`${ok ? 'OK ' : 'KLAIDA'}  ${level.name.padEnd(28)} šukės: ${realShards}${keys.length ? ' + raktai ' + keys.length : ''}  ${errors.join('; ')}${result && result !== 'hub' ? '  sprendimas (' + result.length + ' ėj.): ' + result : ''}${!result && !errors.length ? '  NEĮVEIKIAMA' : ''}`);
 }
 
 const total = levels.reduce((n, l) => n + l.map.join('').split('*').length - 1, 0);
