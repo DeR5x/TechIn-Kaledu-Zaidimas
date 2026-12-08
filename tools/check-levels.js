@@ -114,6 +114,31 @@ for (const level of levels) {
     }
   }
 
+  // visi pasiekiami langeliai (kur elfas gali sustoti) – netikroms šukėms ir rašteliams tikrinti
+  function reachable() {
+    const cells = new Set([start.join(',')]);
+    const seen = new Set(), q = [{ x: start[0], y: start[1], got: 0, broken: 0n, path: '' }];
+    while (q.length && seen.size < 400000) {
+      const s = q.shift();
+      for (const [dx, dy] of DIRS) {
+        const r = step(s, dx, dy);
+        if (!r || r.goal) continue;
+        r.path = '';
+        const k = `${r.x},${r.y},${r.got},${r.broken}`;
+        if (seen.has(k)) continue;
+        seen.add(k); cells.add(r.x + ',' + r.y); q.push(r);
+      }
+    }
+    return cells;
+  }
+  const fakeD = dlist.find(d => d.id === 'netikros-sukes');
+  const fs8 = fakeD && fakeD.spots[level.id];
+  if (fs8 && start) {
+    const cells = reachable();
+    if (!cells.has(fs8[0] + ',' + fs8[1])) errors.push(`netikra šukė (${fs8[0]},${fs8[1]}) nepasiekiama`);
+    if (!cells.has(fs8[2] + ',' + fs8[3])) errors.push(`raštelis (${fs8[2]},${fs8[3]}) nepasiekiamas`);
+  }
+
   let result = null;
   if (!errors.length) {
     if (needShards === 0) result = 'hub';

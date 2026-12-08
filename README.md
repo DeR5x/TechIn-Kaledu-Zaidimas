@@ -94,7 +94,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 5 | Apversti ženklai | Ant kelių stovi apsukti ženklai. Palietus ženklą, 5 s kairė tampa dešine, o dešinė – kaire (rodomas laikmatis) | ✅ |
 | 6 | Užrakinti vartai | Grinčas užkabino žalią spyną su grandinėmis ant visų vartų. Kiekvienoje zonoje reikia surasti 3 auksines rakto dalis (galvutę, liemenį, barzdelę), ir tik tada vartai atsidaro. Dalys padėtos ant įrodyto sprendimo kelio, rodomos minižemėlapyje ir lizduose po šukių juosta | ✅ |
 | 7 | Lūžtantis ledas | Grinčas palieka pėdsakus ant ledo. Dirbtuvių kieme, ežere, miške ir ant tiltų salos atsirado plono, įtrūkinėjusio ledo laukai: saugu eiti tik žaliais švytinčiais Grinčo pėdsakais, o kitur ledas su traškesiu lūžta ir elfas įkrenta į vandenį. Ant ežero pėdsakai dar ir sustabdo slydimą | ✅ |
-| 8 | – | – | ⏳ |
+| 8 | Netikros šukės | Grinčas sumaišė šukes: kiekvienoje zonoje padėta po vieną netikrą (ir minižemėlapyje ji mirksi kaip tikra). Akylas elfas pastebės, kad ji sukasi į kitą pusę ir viduje blyksi žalia šviesa. Paimta netikra šukė su dūmais pavirsta anglimi (−5 min), o šalia pasirodo Grinčo raštelis su užuomina apie tai, kas nutiko prieš 50 metų (iš viso 5 rašteliai) | ✅ |
+| 9 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
