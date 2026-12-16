@@ -22,6 +22,8 @@
  *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
  *     lockReason(game) {},            // grąžink tekstą, jei zonos vartai turi likti užrakinti
  *     newGame(game) {},               // pradedant naują žaidimą (išvalyk savo būseną)
+ *     solid: 'n',                     // savi neperžengiami langeliai (tikrina ir tools/check-levels.js)
+ *     transformRows(rows, levelId) {},// gryna funkcija: kaip trukdis keičia žemėlapį (lygių patikrai)
  *
  *   3D režimui (js/render3d.js, Three.js):
  *     scene3d(game, R, dt) {},        // kurk / judink 3D objektus; dėk juos į R.dyn

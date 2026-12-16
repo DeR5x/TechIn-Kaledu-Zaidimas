@@ -86,8 +86,11 @@
   }
   // Trukdžiai gali papildomai užrakinti vartus (pvz. trūksta rakto dalių)
   function lockReason() { return G.disruptions.first('lockReason', game); }
+  // Trukdžiai gali turėti savo neperžengiamų langelių (pvz. 'n' – sniego senis): d.solid = 'n'
+  let SOLID = '';
   function isBlocked(t) {
     if (t === '#' || t === 'T' || t === 'S') return true;
+    if (SOLID && SOLID.includes(t)) return true;
     if (t === 'E') return !exitOpen();
     return false;
   }
@@ -468,6 +471,7 @@
   // Sukuria tinklelį iš žemėlapio (naudojama ir prisikeliant).
   function buildGrid() {
     const lvl = game.level;
+    SOLID = G.disruptions.active().map(d => d.solid || '').join('');
     game.grid = lvl.map.map(r => r.split(''));
     game.enemies = [];
     for (let y = 0; y < ROWS; y++) {

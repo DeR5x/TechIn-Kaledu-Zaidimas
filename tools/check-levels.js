@@ -25,6 +25,8 @@ for (const f of fs.readdirSync(ddir).filter(f => /^diena\d+.*\.js$/.test(f)).sor
 }
 const transforms = process.env.NOFIELDS ? [] : dlist.filter(d => typeof d.transformRows === 'function');
 const keyGate = dlist.find(d => d.id === 'uzrakinti-vartai');
+// trukdžių neperžengiami langeliai (pvz. 'n' – sniego senis, 'u' – užburta eglė)
+const SOLID = dlist.map(d => d.solid || '').join('');
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 let failed = false;
@@ -86,7 +88,7 @@ for (const level of levels) {
   }
   const count = m => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
   function blocked(s, t) {
-    if (t === '#' || t === 'T' || t === 'S') return true;
+    if (t === '#' || t === 'T' || t === 'S' || (SOLID && SOLID.includes(t))) return true;
     if (t === 'E' && count(s.got) < needShards) return true;
     return false;
   }
