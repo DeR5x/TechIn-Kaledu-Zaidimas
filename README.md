@@ -26,7 +26,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 - **3D variklis (Three.js):** detalūs modeliai, šešėliai, šviesos, banguojantis vanduo, sniegas, žvaigždėtas dangus su mėnuliu, šiaurės pašvaiste ir kalnais, kino scenos.
 - **Pilnas žaidimo apvalkalas:** pagrindinis meniu, nustatymai, pauzės meniu ir automatinis išsaugojimas („Tęsti“). Sąsaja vientiso stiliaus: stiklinės plokštės, pranešimai su ikonomis, šukių lizdai ir laikrodžio žiedas viršuje, dialogai su kalbėtojo portretu, klavišų užuominos.
 - **Garsai ir muzika:** viskas sugeneruota naršyklėje, be jokių atsisiųstų failų.
-- **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti – kartu su Grinčo trukdžiais (plono ledo laukais ir rakto dalimis).
+- **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti – kartu su Grinčo trukdžiais (plono ledo laukais, rakto dalimis, sniego seniais ir užburtomis eglėmis).
 
 ## ▶️ Kaip paleisti
 
@@ -102,7 +102,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 13 | Sniego seniai sargai | Prie svarbių takų stovi sniego seniai su žaliais šalikais. Jie dairosi į skirtingas puses ir kartais užsimerkia, o kur žiūri, ant sniego šviečia oranžinis matymo takas (iki 5 langelių, matyti ir minižemėlapyje). Pastebėjęs elfą, senis sušunka „!“ ir sviedžia gniūžtę: spėjai pasitraukti – prašovė, pataikė – sniegas aplimpa ekraną, elfas atstumiamas ir praranda 3 min | ✅ |
 | 14 | Pikti pingvinai | Ežere ir oloje pingvinai greitai čiuožia pilvu savo juostomis pirmyn ir atgal, o dirbtuvių kieme krypuoja lėčiau (matyti minižemėlapyje). Juostos gale jie trumpam sustoja ir apsisuka – tada geriausia proga perbėgti. Atsitrenkęs pingvinas partrenkia elfą: −3 min ir 1,5 s svaigsta galva (žvaigždutės, judėti negalima) | ✅ |
 | 15 | Grinčo juokas | Kas 22–32 s danguje iškyla didelis žalias Grinčo veidas ir kvatoja 3,5 s. Prieš tai 1,6 s girdėti kikenimas ir rodoma „Ššš…“. Kol jis juokiasi – nejudėk: žengęs bent žingsnį, prarasi 3 min (dirbtuvėse – be baudos). Pasisukti vietoje galima, o slydimas ledu ir vėjo ar gniūžtės pastūmimai nesiskaito | ✅ |
-| 16 | – | – | ⏳ |
+| 16 | Užburtos eglės | Dirbtuvėse ir miške tarp eglių stovi užburtos – su švytinčiomis violetinėmis akimis. Kol į jas žiūri, jos sustingsta, bet vos nusisuki – girgždėdamos slenka artyn (ne toliau kaip per 2 langelius nuo savo vietos). Greta esanti ir nematoma eglė sugriebia šakomis: bauda ir grįžimas į zonos pradžią. Ilgai žiūrima eglė atsitraukia, todėl kelio neužtveria | ✅ |
+| 17 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
@@ -157,7 +158,7 @@ Jei kompiuteryje yra [Node.js](https://nodejs.org), gali patikrinti, ar visas zo
 node tools/check-levels.js
 ```
 
-Skriptas kiekvienai zonai suranda sprendimą (pagal tas pačias ledo, vandens ir tiltų taisykles kaip žaidime) ir patikrina, ar iš viso yra 12 šukių.
+Skriptas kiekvienai zonai suranda sprendimą (pagal tas pačias ledo, vandens ir tiltų taisykles kaip žaidime) ir patikrina, ar iš viso yra 12 šukių. Trukdžiai, kurie keičia žemėlapį (`transformRows`) ar turi savo neperžengiamų langelių (`solid`), tikrinami kartu.
 
 ## 🎨 Turinys ir autorių teisės
 
