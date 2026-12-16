@@ -358,7 +358,7 @@
         'Surink 12 žvaigždės šukių ir sunešk jas prie altoriaus Grinčo oloje iki Kūčių vidurnakčio.',
         '▲ / W – eiti pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti (galima ir einant). Shift + ◀ ▶ – žingsnis į šoną.',
         'Telefone: brauk ← → – pasisukti, ↑ – eiti (laikyk pirštą – eis toliau), ↓ – atgal, bakstelėk – kalbėti.',
-        'Tarpas / Enter – kalbėti. R – zona iš naujo. P / Esc – pauzė. M – garsas.',
+        'Tarpas / Enter – kalbėti (ir daužyti ledą, jei užšalai). R – zona iš naujo. P / Esc – pauzė. M – garsas.',
         'Minižemėlapis viršuje dešinėje rodo šukes (geltona), vartus (violetinė) ir šešėlius (raudona).',
         'Ant ledo slysti, kol atsitrenki. Tiltai lūžta, kai nuo jų nulipi. Tamsoje saugokis šešėlių.',
         'Įkritus ar pagavus šešėliui – bauda ir grįžimas į zonos pradžią. Surinktos šukės lieka.',
@@ -368,12 +368,20 @@
     });
   }
 
-  function disruptionsMenu() {
+  // Trukdžių daug – rodome puslapiais, kad sąrašas tilptų ekrane
+  function disruptionsMenu(page) {
     const list = G.disruptions.active();
+    const PER = 4, pages = Math.max(1, Math.ceil(list.length / PER));
+    page = Math.max(0, Math.min(pages - 1, page || 0));
+    const part = list.slice(page * PER, page * PER + PER);
     openMenu({
-      title: 'Grinčo trukdžiai', back: mainMenu,
-      lines: list.length ? list.map(d => `Gruodžio ${d.day} d. – ${d.name}: ${d.description || ''}`) : ['Kol kas ramu...'],
-      items: [{ label: 'Atgal', act: mainMenu }],
+      title: pages > 1 ? `Grinčo trukdžiai · ${page + 1}/${pages}` : 'Grinčo trukdžiai', back: mainMenu,
+      lines: part.length ? part.map(d => `Gruodžio ${d.day} d. – ${d.name}: ${d.description || ''}`) : ['Kol kas ramu...'],
+      items: [
+        { label: 'Kiti trukdžiai ›', hidden: page >= pages - 1, act: () => disruptionsMenu(page + 1) },
+        { label: '‹ Ankstesni', hidden: page === 0, act: () => disruptionsMenu(page - 1) },
+        { label: 'Atgal', act: mainMenu },
+      ],
     });
   }
 

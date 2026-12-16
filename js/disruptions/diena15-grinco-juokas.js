@@ -138,7 +138,7 @@ G.disruptions.register({
       ctx.fillRect(0, 0, W, H);
     }
     // 2D režime veidas piešiamas ekrane (3D – danguje)
-    if (!game.api.is3d() && this.shown > 0.02) this.drawFace(ctx, W / 2, 150, 70, game.time, this.shown, this.caughtNow);
+    if (!game.api.is3d() && this.shown > 0.02) this.drawFace(ctx, W / 2, 140, 46, game.time, this.shown, this.caughtNow);
     if (this.phase === 'idle') return;
     const ui = game.ui, w = 250, x = W / 2 - w / 2, y = ui.slot(30);
     const laugh = this.phase === 'laugh';

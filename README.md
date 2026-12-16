@@ -45,7 +45,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 | Eiti | ▲ / W – pirmyn, ▼ / S – atgal | ▲ ▼ arba braukti ↑ ↓ (laikant pirštą – eina toliau) |
 | Pasisukti (galima ir einant) | ◀ ▶ / A D | ◀ ▶ arba braukti ← → |
 | Žingsnis į šoną | Shift + ◀ ▶ | – |
-| Kalbėti / tęsti dialogą | Tarpas, Enter arba E | A arba bakstelėti ekraną |
+| Kalbėti / tęsti dialogą / daužyti ledą (užšalus) | Tarpas, Enter arba E | A arba bakstelėti ekraną |
 | Meniu | Rodyklės + Enter, Esc – atgal | Spausti meniu punktą |
 | Pauzė (tęsti, nustatymai, išsaugoti) | P arba Esc | II |
 | Praleisti įžangą | Esc | II |
