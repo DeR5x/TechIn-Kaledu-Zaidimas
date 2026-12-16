@@ -711,8 +711,9 @@
 
     // elfo žibintas
     const th = theme;
-    lantern.intensity = th.lantern[0];
-    lantern.distance = game.level.dark ? game.level.dark * 1.35 : th.lantern[1];
+    const lm = game.lightMul == null ? 1 : game.lightMul;   // trukdžiai gali pritemdyti žibintą
+    lantern.intensity = th.lantern[0] * (0.4 + 0.6 * lm);
+    lantern.distance = game.level.dark ? game.level.dark * 1.35 * lm : th.lantern[1];
     lantern.position.set(px, mode === 'fp' ? 1.0 : 1.4, pz + (mode === 'fp' ? 0 : 0.2));
 
     // dangus juda kartu su kamera (kaip dangaus kupolas)
@@ -772,7 +773,7 @@
     camera.updateProjectionMatrix();
 
     // rūkas: pirmuoju asmeniu toliau matosi lauke, o tamsoje – tik žibinto ratas
-    if (game.level.dark) { scene.fog.near = 1.5; scene.fog.far = game.level.dark * 1.9; }
+    if (game.level.dark) { scene.fog.near = 1.5 * lm; scene.fog.far = game.level.dark * 1.9 * lm; }
     else { scene.fog.near = 14; scene.fog.far = 60; }
     // trukdžiai gali pakeisti rūką (pūga, žalias rūkas); R.hideSky – dangus pasislepia už rūko
     scene.fog.color.setHex(theme.bg);

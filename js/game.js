@@ -846,6 +846,7 @@
       if (game.clock >= END_MIN) { game.clock = END_MIN; lose(); return; }
     }
     if (consumeAction()) interact();
+    game.lightMul = 1;          // trukdžiai gali pritemdyti žibintą (pvz. šikšnosparniai)
     updatePlayer(dt);
     updateEnemies(dt);
     checkEnemies();
@@ -1209,7 +1210,7 @@
   }
 
   function drawDarkness() {
-    const r = game.level.dark * TILE;
+    const r = game.level.dark * TILE * (game.lightMul == null ? 1 : game.lightMul);
     if (!r) return;
     const p = game.player;
     const px = (lerp(p.fx, p.x, p.t) + 0.5) * TILE, py = (lerp(p.fy, p.y, p.t) + 0.5) * TILE;
