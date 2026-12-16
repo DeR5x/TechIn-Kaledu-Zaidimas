@@ -109,7 +109,7 @@ G.disruptions.register({
   // 3D režime laikmatis rodomas ekrano viršuje
   drawScreen(game, ctx) {
     if (this.reversed <= 0 || game.state !== 'play' || !game.api.is3d()) return;
-    const ui = game.ui, w = 210, x = game.W / 2 - w / 2, y = 44;
+    const ui = game.ui, w = 210, x = game.W / 2 - w / 2, y = ui.slot(30);
     ui.panel(x, y, w, 30, { r: 15, accent: '#c77dff', border: 'rgba(199,125,255,0.5)' });
     ui.icon('swap', x + 18, y + 15, 9);
     ctx.font = `bold 12px ${ui.font}`;
@@ -152,7 +152,7 @@ G.disruptions.register({
         g.add(post, pivot);
         g.position.copy(R.tile(sg.x, sg.y));
         R.dyn.add(g);
-        return { sg, pivot, boardM };
+        return { sg, g, pivot, boardM };
       });
       this._ring = R.mesh(R.geo('revring', () => new THREE.TorusGeometry(0.42, 0.03, 6, 32)),
         R.mat(0xc77dff, { emissive: 0x9b4dff, ei: 1 }), false);
@@ -160,6 +160,8 @@ G.disruptions.register({
       R.dyn.add(this._ring);
     }
     for (const o of this._objs) {
+      // pirmuoju asmeniu kamera atsiduria ženklo viduje – tada jo nerodome (kitaip lenta uždengia vaizdą)
+      o.g.visible = Math.hypot(R.playerPos.x - o.g.position.x, R.playerPos.z - o.g.position.z) > 0.75;
       o.pivot.rotation.y = (o.sg.dir > 0 ? 0 : Math.PI) + o.sg.spin * Math.PI * 4;
       o.boardM.color.setHex(o.sg.cool > 0 ? 0x9b7bb8 : 0xc9a36a);
     }

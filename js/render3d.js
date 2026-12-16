@@ -197,8 +197,9 @@
     sky.userData.aurora = aurora;
     // kalnų žiedas ir Ledinis kalnas su šviečiančiu langeliu
     const mtns = new THREE.Group();
-    const mM = new THREE.MeshLambertMaterial({ color: 0x33415f, flatShading: true, fog: false });
-    const cM = new THREE.MeshLambertMaterial({ color: 0xe8eefc, flatShading: true, fog: false });
+    // Lambert medžiaga flatShading nepalaiko (r128) – Phong be blizgesio atrodo taip pat, bet su briaunomis
+    const mM = new THREE.MeshPhongMaterial({ color: 0x33415f, flatShading: true, shininess: 0, fog: false });
+    const cM = new THREE.MeshPhongMaterial({ color: 0xe8eefc, flatShading: true, shininess: 0, fog: false });
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2 + 0.2, d = 95 + rnd() * 25, r = 18 + rnd() * 14, h = 22 + rnd() * 18;
       const m = new THREE.Mesh(H.jitter(new THREE.ConeGeometry(r, h, 8, 3), 2.5, i), mM);

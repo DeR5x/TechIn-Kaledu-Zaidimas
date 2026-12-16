@@ -77,7 +77,7 @@ G.disruptions.register({
   drawScreen(game, ctx) {
     if (game.state !== 'play' || !this.keys.length) return;
     const ui = game.ui, n = this.count();
-    const w = 118, x = game.W / 2 - w / 2, y = 40;
+    const w = 118, x = game.W / 2 - w / 2, y = ui.slot(24);
     const done = n >= this.keys.length;
     ui.panel(x, y, w, 24, { r: 12, shadow: 8, border: done ? 'rgba(94,227,143,0.6)' : 'rgba(242,201,76,0.35)' });
     for (let i = 0; i < this.keys.length; i++) this.drawKeyIcon(ctx, x + 20 + i * 22, y + 12, this.keys[i].got, i);

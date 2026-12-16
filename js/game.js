@@ -410,6 +410,9 @@
 
   // ---------- Pranešimai, dalelės ----------
   function toast(text, color, kind) {
+    // tas pats pranešimas dar rodomas – tik pratęsiame jį, o ne dubliuojame
+    const same = game.toasts.find(t => t.text === text);
+    if (same) { same.t = Math.min(same.t, 0.25); return; }
     game.toasts.push({ text, color: color || '#fff', kind, t: 0, life: 2.8 });
     if (game.toasts.length > 3) game.toasts.shift();
   }
@@ -1436,7 +1439,12 @@
     return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
   }
   const easeOut = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-  game.ui = { rr, panel, keycap, hintRow, icon, colors: UI, font: FONT };
+  // Būsenos juostos po šukių juosta (trukdžių laikmačiai, rakto lizdai...) dedamos viena po kita,
+  // kad niekada neužliptų viena ant kitos. slot(h) grąžina y ir pastumia kitą juostą žemyn.
+  const HUD_TOP = 40;
+  game.hudY = HUD_TOP;
+  function slot(h) { const y = game.hudY; game.hudY += h + 4; return y; }
+  game.ui = { rr, panel, keycap, hintRow, icon, slot, colors: UI, font: FONT };
 
   // Pranešimo tipas pagal spalvą (kad senas toast(tekstas, spalva) API veiktų)
   const TOAST_KIND = {
@@ -1502,7 +1510,8 @@
   function drawToasts() {
     const narrow = is3d() && game.state === 'play';
     const maxW = narrow ? 290 : 400;
-    let y = game.state === 'play' ? 72 : 46;
+    // pranešimai prasideda po visomis būsenos juostomis (žr. slot())
+    let y = game.state === 'play' ? Math.max(72, game.hudY + 6) : 46;
     for (const t of game.toasts) {
       const kind = t.kind || TOAST_KIND[t.color] || 'info';
       const inA = easeOut(t.t * 5), outA = Math.min(1, (t.life - t.t) / 0.4);
@@ -1511,7 +1520,9 @@
       const lines = wrapText(t.text, maxW - 52);
       const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 52);
       const h = Math.max(30, lines.length * 16 + 14);
-      const x = W / 2 - w / 2, yy = y - (1 - inA) * 10;
+      // vieta keičiasi sklandžiai: dingstantis pranešimas nebeužlenda po kitu
+      t.y = t.y == null ? y : t.y + (y - t.y) * Math.min(1, 0.25);
+      const x = W / 2 - w / 2, yy = t.y - (1 - inA) * 10;
       panel(x, yy, w, h, { r: 10, alpha: a, accent: (ICONS[kind] || ICONS.info).c, shadow: 14 });
       ctx.save();
       ctx.globalAlpha = a;
@@ -1521,7 +1532,7 @@
       ctx.textBaseline = 'middle';
       lines.forEach((l, k) => ctx.fillText(l, x + 36, yy + h / 2 + (k - (lines.length - 1) / 2) * 16));
       ctx.restore();
-      y += (h + 6) * Math.min(1, outA * 1.5);
+      y += h + 6;
     }
     ctx.textBaseline = 'alphabetic';
   }
@@ -1873,7 +1884,8 @@
         drawDarkness();
       }
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-      // ekrano efektai abiem režimais (pvz. anglių dūmai)
+      game.hudY = HUD_TOP;
+      // ekrano efektai abiem režimais (pvz. anglių dūmai); būsenos juostos – per game.ui.slot()
       G.disruptions.call('drawScreen', game, ctx);
       drawHUD();
       if (game.paused) {
