@@ -109,6 +109,7 @@
     burst: (x, y, color, n) => burst(x, y, color, n),
     loadLevel: (i) => loadLevel(i),   // naudinga testams ir trukdžiams
     penalty: () => diff().penalty,    // bauda pagal sunkumo lygį (min)
+    nudge: (dx, dy) => nudge(dx, dy), // saugiai pastumti elfą vienu langeliu (vėjas, smūgis)
   };
 
   // ---------- Įvestis ----------
@@ -565,6 +566,18 @@
       else if (t !== 'd') sfx.snowStep();
     }
     return true;
+  }
+
+  // Trukdžiai gali pastumti elfą vienu langeliu (vėjas, sniego gniūžtė). Saugiai: tik nuo
+  // paprasto sniego ant paprasto sniego – niekada ant ledo, tiltų, vandens ar plono ledo,
+  // todėl pastūmimas negali nei įmesti į vandenį, nei sulaužyti tilto galvosūkio.
+  const NUDGE_FROM = '.g*', NUDGE_TO = '.dg*';
+  function nudge(dx, dy) {
+    const p = game.player;
+    if (p.moving || !game.isPlaying()) return false;
+    const from = tileAt(p.x, p.y), to = tileAt(p.x + dx, p.y + dy);
+    if (!NUDGE_FROM.includes(from) || !NUDGE_TO.includes(to) || isBlocked(to)) return false;
+    return tryStep(dx, dy, false);
   }
 
   function bump(t) {

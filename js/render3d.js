@@ -774,6 +774,12 @@
     // rūkas: pirmuoju asmeniu toliau matosi lauke, o tamsoje – tik žibinto ratas
     if (game.level.dark) { scene.fog.near = 1.5; scene.fog.far = game.level.dark * 1.9; }
     else { scene.fog.near = 14; scene.fog.far = 60; }
+    // trukdžiai gali pakeisti rūką (pūga, žalias rūkas); R.hideSky – dangus pasislepia už rūko
+    scene.fog.color.setHex(theme.bg);
+    R.hideSky = false;
+    G.disruptions.call('fog3d', game, R, scene.fog);
+    scene.background.copy(scene.fog.color);
+    if (R.hideSky) sky.visible = false;
 
     adaptResolution(dt);
     renderer.render(scene, camera);

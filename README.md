@@ -95,7 +95,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 6 | Užrakinti vartai | Grinčas užkabino žalią spyną su grandinėmis ant visų vartų. Kiekvienoje zonoje reikia surasti 3 auksines rakto dalis (galvutę, liemenį, barzdelę), ir tik tada vartai atsidaro. Dalys padėtos ant įrodyto sprendimo kelio, rodomos minižemėlapyje ir lizduose po šukių juosta | ✅ |
 | 7 | Lūžtantis ledas | Grinčas palieka pėdsakus ant ledo. Dirbtuvių kieme, ežere, miške ir ant tiltų salos atsirado plono, įtrūkinėjusio ledo laukai: saugu eiti tik žaliais švytinčiais Grinčo pėdsakais, o kitur ledas su traškesiu lūžta ir elfas įkrenta į vandenį. Ant ežero pėdsakai dar ir sustabdo slydimą | ✅ |
 | 8 | Netikros šukės | Grinčas sumaišė šukes: kiekvienoje zonoje padėta po vieną netikrą (ir minižemėlapyje ji mirksi kaip tikra). Akylas elfas pastebės, kad ji sukasi į kitą pusę ir viduje blyksi žalia šviesa. Paimta netikra šukė su dūmais pavirsta anglimi (−5 min), o šalia pasirodo Grinčo raštelis su užuomina apie tai, kas nutiko prieš 50 metų (iš viso 5 rašteliai) | ✅ |
-| 9 | – | – | ⏳ |
+| 9 | Pūga | Lauko zonose kas 16–24 s užeina pūga: 2 s įspėjimas (iš kur pučia – rodyklė elfo atžvilgiu), tada 4 s viskas pabąla, o vėjas stumia elfą pavėjui. Prieš vėją eiti lėčiau. Už sienos, eglės ar pusnyje – užuovėja. Vėjas niekada nestumia ant ledo, tiltų ar į vandenį | ✅ |
+| 10 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
@@ -138,7 +139,7 @@ docs/ekranai/            ekrano nuotraukos šiam README
 ### Kaip pridėti naują trukdį
 
 1. Nukopijuok `js/disruptions/_sablonas.js`, pavyzdžiui į `js/disruptions/diena06-pavadinimas.js`.
-2. Užpildyk `day`, `id`, `name`, `description` ir įrašyk logiką. Gali naudoti funkcijas `init`, `levelStart`, `update`, `modifyInput`, `stepTime`, `drawWorld`, `drawScreen`, `drawOverlay`, `onShard`, `onFall`, `onCaught` ir `onWin`. 3D vaizdui skirtos `scene3d` ir `tile3d` (žr. `js/disruptions.js`).
+2. Užpildyk `day`, `id`, `name`, `description` ir įrašyk logiką. Gali naudoti funkcijas `init`, `levelStart`, `update`, `modifyInput`, `stepTime`, `drawWorld`, `drawScreen`, `drawOverlay`, `onShard`, `onFall`, `onCaught` ir `onWin`. 3D vaizdui skirtos `scene3d`, `tile3d` ir `fog3d` (žr. `js/disruptions.js`). Būsenos juostą ekrano viršuje dėk per `game.ui.slot(aukštis)`, kad ji neužliptų ant kitų, o elfą saugiai pastumti gali `game.api.nudge(dx, dy)`.
 3. Pridėk `<script>` eilutę į `index.html` po komentaru „Grinčo trukdžiai“.
 4. Patikrink, ar nieko nesugadinai (žr. žemiau), ir padaryk commit'ą, pvz. `git commit -m "Diena 6: Pavadinimas"`.
 

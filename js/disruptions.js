@@ -26,11 +26,13 @@
  *     scene3d(game, R, dt) {},        // kurk / judink 3D objektus; dėk juos į R.dyn
  *                                     // (R.dyn išvaloma prisikėlus – tada pasikeičia R.gridKey)
  *     tile3d(game, R, x, y, t) {},    // grąžink 3D objektą savo langeliui (pvz. 'd')
+ *     fog3d(game, R, fog) {},         // pakeisk rūką (fog.color, near, far); R.hideSky = true paslepia dangų
  *   R turi: THREE, mat(), geo(), mesh(), glow(), decal(), tile(x, y), playerPos, elfSink.
  *   });
  *
  * Tada index.html faile pridėk <script src="js/disruptions/tavo-failas.js"></script>
- * Naudingos funkcijos: žr. game.api (game.js faile).
+ * Naudingos funkcijos: žr. game.api (game.js faile), pvz. game.api.nudge(dx, dy) – saugiai
+ * pastumti elfą. Būsenos juostą ekrano viršuje dėk per y = game.ui.slot(aukštis).
  */
 window.G = window.G || {};
 
