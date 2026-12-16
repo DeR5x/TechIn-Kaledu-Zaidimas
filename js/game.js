@@ -560,7 +560,7 @@
     p.x = nx; p.y = ny;
     p.t = 0; p.moving = true; p.sliding = slide;
     // Trukdžiai gali pakeisti žingsnio trukmę (pvz. klampios pusnys)
-    const step = { fromX: p.fx, fromY: p.fy, toX: nx, toY: ny, from: tileAt(p.fx, p.fy), to: t, slide, mul: 1 };
+    const step = { fromX: p.fx, fromY: p.fy, toX: nx, toY: ny, from: tileAt(p.fx, p.fy), to: t, slide, mul: 1, forced: nudging };
     G.disruptions.call('stepTime', game, step);
     p.dur = (slide ? SLIDE_TIME : WALK_TIME) * step.mul;
     if (!slide) {
@@ -576,12 +576,14 @@
   // paprasto sniego ant paprasto sniego – niekada ant ledo, tiltų, vandens ar plono ledo,
   // todėl pastūmimas negali nei įmesti į vandenį, nei sulaužyti tilto galvosūkio.
   const NUDGE_FROM = '.g*', NUDGE_TO = '.dg*';
+  let nudging = false;       // step.forced – žingsnis ne žaidėjo valia
   function nudge(dx, dy) {
     const p = game.player;
     if (p.moving || !game.isPlaying()) return false;
     const from = tileAt(p.x, p.y), to = tileAt(p.x + dx, p.y + dy);
     if (!NUDGE_FROM.includes(from) || !NUDGE_TO.includes(to) || isBlocked(to)) return false;
-    return tryStep(dx, dy, false);
+    nudging = true;
+    try { return tryStep(dx, dy, false); } finally { nudging = false; }
   }
 
   function bump(t) {
