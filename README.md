@@ -100,7 +100,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 11 | Šikšnosparniai | Miške ir oloje ant šakų bei uolų kabo miegantys šikšnosparniai (žibinto šviesoje matyti violetinis švytėjimas). Priėjus visai arti, jie spygaudami apspinta elfą ir 5 s uždengia žibintą: matyti tik kelis žingsnius, o šešėliai juda toliau. Į savo vietą pulkas grįžta po 25 s | ✅ |
 | 12 | Ledo kerai | Ant sniego švyti mėlyni Grinčo kerų ženklai (matyti ir minižemėlapyje). Užlipus ant ženklo, elfas 3,5 s užšąla ledo luite: negali nei eiti, nei pasisukti. Kiekvienas Enter / A paspaudimas įskelia ledą ir sutrumpina laiką, o šešėliai tuo metu juda toliau. Panaudotas ženklas 12 s ilsisi | ✅ |
 | 13 | Sniego seniai sargai | Prie svarbių takų stovi sniego seniai su žaliais šalikais. Jie dairosi į skirtingas puses ir kartais užsimerkia, o kur žiūri, ant sniego šviečia oranžinis matymo takas (iki 5 langelių, matyti ir minižemėlapyje). Pastebėjęs elfą, senis sušunka „!“ ir sviedžia gniūžtę: spėjai pasitraukti – prašovė, pataikė – sniegas aplimpa ekraną, elfas atstumiamas ir praranda 3 min | ✅ |
-| 14 | – | – | ⏳ |
+| 14 | Pikti pingvinai | Ežere ir oloje pingvinai greitai čiuožia pilvu savo juostomis pirmyn ir atgal, o dirbtuvių kieme krypuoja lėčiau (matyti minižemėlapyje). Juostos gale jie trumpam sustoja ir apsisuka – tada geriausia proga perbėgti. Atsitrenkęs pingvinas partrenkia elfą: −3 min ir 1,5 s svaigsta galva (žvaigždutės, judėti negalima) | ✅ |
+| 15 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
