@@ -17,7 +17,8 @@
  *     onShard(game) {}, onFall(game) {}, onCaught(game) {}, onWin(game) {},
  *     stepTime(game, step) {},        // pakeisk step.mul, kad žingsnis būtų lėtesnis / greitesnis
  *     drawTile(game, ctx, x, y, t) {},// nupiešk savo langelį (pvz. 'd'), jau ant sniego
- *     modifyInput(game, mv) {},       // pakeisk mv.dx / mv.dy (žaidėjo norima kryptis)
+ *     modifyInput(game, mv) {},       // pakeisk mv.dx / mv.dy (žaidėjo norima kryptis); mv.block = true – nejudėti
+ *     onAction(game) {},              // paspaustas Enter / tarpas / A; grąžink true, jei paspaudimą „pasiėmei“
  *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
  *     lockReason(game) {},            // grąžink tekstą, jei zonos vartai turi likti užrakinti
  *     newGame(game) {},               // pradedant naują žaidimą (išvalyk savo būseną)

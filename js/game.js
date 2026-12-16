@@ -694,7 +694,9 @@
         // Shift + ◀ ▶ – žingsnis į šoną. Trukdžiai (apversti ženklai) sukeičia kairę su dešine.
         const mv = { dx: d[0], dy: d[1] };
         G.disruptions.call('modifyInput', game, mv);
-        if (mv.dx !== 0 && !shiftHeld) {
+        if (mv.block) {
+          pressBuf = null;          // trukdis neleidžia judėti (pvz. elfas užšalęs)
+        } else if (mv.dx !== 0 && !shiftHeld) {
           if (p.turnCd <= 0) {
             const f = p.face;
             p.face = mv.dx > 0 ? { dx: -f.dy, dy: f.dx } : { dx: f.dy, dy: -f.dx };
@@ -713,7 +715,7 @@
         // atsarginis 2D: rodyklės veda tiesiai į tą pusę
         const mv = { dx: d[0], dy: d[1] };
         G.disruptions.call('modifyInput', game, mv);
-        tryStep(mv.dx, mv.dy, false);
+        if (!mv.block) tryStep(mv.dx, mv.dy, false);
         pressBuf = null;
       }
     }
@@ -845,7 +847,8 @@
       if (END_MIN - game.clock < 30 && Math.floor(game.clock) !== before) sfx.tick();
       if (game.clock >= END_MIN) { game.clock = END_MIN; lose(); return; }
     }
-    if (consumeAction()) interact();
+    // veiksmo mygtuką pirmiausia gali „pasiimti“ trukdis (onAction grąžina true)
+    if (consumeAction() && !G.disruptions.first('onAction', game)) interact();
     game.lightMul = 1;          // trukdžiai gali pritemdyti žibintą (pvz. šikšnosparniai)
     updatePlayer(dt);
     updateEnemies(dt);
