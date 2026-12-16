@@ -96,7 +96,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 7 | Lūžtantis ledas | Grinčas palieka pėdsakus ant ledo. Dirbtuvių kieme, ežere, miške ir ant tiltų salos atsirado plono, įtrūkinėjusio ledo laukai: saugu eiti tik žaliais švytinčiais Grinčo pėdsakais, o kitur ledas su traškesiu lūžta ir elfas įkrenta į vandenį. Ant ežero pėdsakai dar ir sustabdo slydimą | ✅ |
 | 8 | Netikros šukės | Grinčas sumaišė šukes: kiekvienoje zonoje padėta po vieną netikrą (ir minižemėlapyje ji mirksi kaip tikra). Akylas elfas pastebės, kad ji sukasi į kitą pusę ir viduje blyksi žalia šviesa. Paimta netikra šukė su dūmais pavirsta anglimi (−5 min), o šalia pasirodo Grinčo raštelis su užuomina apie tai, kas nutiko prieš 50 metų (iš viso 5 rašteliai) | ✅ |
 | 9 | Pūga | Lauko zonose kas 16–24 s užeina pūga: 2 s įspėjimas (iš kur pučia – rodyklė elfo atžvilgiu), tada 4 s viskas pabąla, o vėjas stumia elfą pavėjui. Prieš vėją eiti lėčiau. Už sienos, eglės ar pusnyje – užuovėja. Vėjas niekada nestumia ant ledo, tiltų ar į vandenį | ✅ |
-| 10 | – | – | ⏳ |
+| 10 | Žalias rūkas | Po zonas lėtai plaukioja Grinčo rūko debesys (iš toli matyti kaip žalsvi kamuoliai, praeina ir pro sienas). Patekus į rūką matyti tik pora langelių, viskas nusidažo žaliai, o minižemėlapis rodo tik triukšmą. Rūke kartais sukikena Grinčas | ✅ |
+| 11 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
