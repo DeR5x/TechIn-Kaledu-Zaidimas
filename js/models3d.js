@@ -20,6 +20,23 @@
 
   const M = (G.models3d = {});
 
+  // ================= Spalvų tvarka (kaip Unity „Linear“ režime) =================
+  // Visos spalvos kode užrašytos įprastai (sRGB, pvz. 0xd62828). Apšvietimas
+  // skaičiuojamas tiesinėje erdvėje, o galutinis vaizdas (render3d.js present())
+  // pereina ACES tonų atvaizdavimą ir grąžinamas į sRGB. Todėl kiekviena spalva čia
+  // automatiškai paverčiama į tiesinę, o drobės tekstūros pažymimos kaip sRGB.
+  if (!THREE.Color.prototype.__linear) {
+    const CP = THREE.Color.prototype;
+    const setHex = CP.setHex, setStyle = CP.setStyle, setHSL = CP.setHSL;
+    CP.setHex = function (h) { return setHex.call(this, h).convertSRGBToLinear(); };
+    CP.setStyle = function (s) { return setStyle.call(this, s).convertSRGBToLinear(); };
+    CP.setHSL = function (h, s, l) { return setHSL.call(this, h, s, l).convertSRGBToLinear(); };
+    CP.__linear = true;
+    const CT = THREE.CanvasTexture;
+    THREE.CanvasTexture = function (...a) { const t = new CT(...a); t.encoding = THREE.sRGBEncoding; return t; };
+    THREE.CanvasTexture.prototype = CT.prototype;
+  }
+
   // ================= Pagalbinės =================
   const matCache = {}, geoCache = {};
   function mat(color, o) {
@@ -34,7 +51,8 @@
         })
         : new THREE.MeshStandardMaterial({
           color, roughness: o.rough == null ? 0.85 : o.rough, metalness: o.metal || 0,
-          emissive: o.emissive || 0x000000, emissiveIntensity: o.ei == null ? 1 : o.ei,
+          // ryškios šviesos (ei ≥ 0.7) HDR vaizde švyti (bloom), todėl jos dar paryškinamos
+          emissive: o.emissive || 0x000000, emissiveIntensity: o.ei == null ? 1 : o.ei >= 0.7 ? o.ei * 2.4 : o.ei,
           transparent: !!o.transparent, opacity: o.opacity == null ? 1 : o.opacity,
           flatShading: !!o.flat, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
         });
@@ -87,6 +105,7 @@
       map: glowTex, color, transparent: true, opacity: opacity == null ? 0.9 : opacity,
       blending: THREE.AdditiveBlending, depthWrite: false,
     }));
+    s.material.color.multiplyScalar(1.6);   // HDR: šviesos aureolės švyti (bloom)
     s.scale.set(size, size, 1);
     return s;
   }
@@ -772,6 +791,7 @@
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.castShadow = part.shadow !== false;
+      if (part.depth) im.customDepthMaterial = part.depth;
       im.receiveShadow = true;
       // InstancedMesh ribas Three.js skaičiuoja tik pagal vieną kopiją, todėl
       // kamerai pasisukus visos kopijos galėtų dingti – išjungiame atkirtimą.
@@ -779,6 +799,118 @@
       group.add(im);
     }
   };
+
+  // ================= Tikri 3D modeliai (js/assets3d.js) =================
+  // Quaternius „Stylized Nature MegaKit“ (CC0): eglės, sausas medis, uolos.
+  // Geometrija suspausta (tools/build-assets.py) – čia ją išskleidžiame.
+  const A = G.assets3dData;
+  const texCache = {}, assetCache = {};
+  function b64bytes(s) {
+    const bin = atob(s), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function dequant(b64, lo, hi, n) {
+    const u = new Uint16Array(b64bytes(b64).buffer), out = new Float32Array(u.length);
+    for (let i = 0; i < u.length; i++) { const c = i % n; out[i] = lo[c] + (hi[c] - lo[c]) * u[i] / 65535; }
+    return out;
+  }
+  function assetTex(name) {
+    if (!texCache[name]) {
+      const t = new THREE.TextureLoader().load(A.textures[name]);
+      t.encoding = THREE.sRGBEncoding;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
+      texCache[name] = t;
+    }
+    return texCache[name];
+  }
+
+  // Sniegas ant viršutinių paviršių (kaip „Unity“ sniego šešėliuoklis): kuo labiau
+  // paviršius atsuktas į viršų, tuo baltesnis. snow – 0..1 (kiek sniego).
+  function addSnow(m, snow, tint) {
+    if (!snow && !tint) return m;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uSnow = { value: snow || 0 };
+      sh.uniforms.uTint = { value: new THREE.Color(tint || 0xffffff) };
+      sh.vertexShader = 'varying vec3 vWN;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 wpS = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wpS = instanceMatrix * wpS;
+        #endif
+        vWP = (modelMatrix * wpS).xyz;
+        vWN = normalize((vec4(transformedNormal, 0.0) * viewMatrix).xyz);`);
+      sh.fragmentShader = 'uniform float uSnow;\nuniform vec3 uTint;\nvarying vec3 vWN;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        `#include <map_fragment>
+        diffuseColor.rgb *= uTint;
+        vec3 q = vWP * 3.0, qi = floor(q), qf = fract(q);
+        qf = qf * qf * (3.0 - 2.0 * qf);
+        #define HS(o) fract(sin(dot(qi + o, vec3(12.9898, 78.233, 45.164))) * 43758.5453)
+        float nS = mix(mix(mix(HS(vec3(0,0,0)), HS(vec3(1,0,0)), qf.x), mix(HS(vec3(0,1,0)), HS(vec3(1,1,0)), qf.x), qf.y),
+                       mix(mix(HS(vec3(0,0,1)), HS(vec3(1,0,1)), qf.x), mix(HS(vec3(0,1,1)), HS(vec3(1,1,1)), qf.x), qf.y), qf.z);
+        float up = (gl_FrontFacing ? 1.0 : -1.0) * vWN.y;
+        // uSnow – kiek paviršiaus padengta (ne permatomumas): sniegas guli aiškiomis dėmėmis
+        float cover = smoothstep(0.05, 0.6, up);
+        float th = 1.02 - uSnow * 0.75;
+        float sn = uSnow > 0.0 ? smoothstep(th, th + 0.08, cover + (nS - 0.5) * 0.3) : 0.0;
+        // iš apačios matoma šakų pusė sniego neturi (spyglių normalės visos į viršų)
+        sn *= smoothstep(-0.05, 0.2, cameraPosition.y - vWP.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0), sn);`);
+    };
+    m.customProgramCacheKey = () => 'snow' + (snow || 0) + '_' + (tint || 0);
+    return m;
+  }
+  M.addSnow = addSnow;
+
+  // Grąžina modelio dalis M.instanced() funkcijai. opt: { height | width, snow, tint, rough }
+  // Modelis pastatomas ant žemės (y = 0) ir sucentruojamas.
+  M.asset = function (name, opt) {
+    opt = opt || {};
+    if (!A || !A.models[name]) return null;
+    const key = name + JSON.stringify(opt);
+    if (assetCache[key]) return assetCache[key];
+    const src = A.models[name];
+    if (!assetCache['geo:' + name]) {
+      assetCache['geo:' + name] = src.map((p) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(dequant(p.pos, p.pmin, p.pmax, 3), 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b64bytes(p.nrm).buffer), 3, true));
+        if (p.uv) g.setAttribute('uv', new THREE.BufferAttribute(dequant(p.uv, p.umin, p.umax, 2), 2));
+        if (p.ao) {
+          const ao = b64bytes(p.ao), c = new Float32Array(ao.length * 3);
+          for (let i = 0; i < ao.length; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = 0.35 + 0.65 * ao[i] / 255;
+          g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        }
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(b64bytes(p.idx).buffer), 1));
+        g.computeBoundingBox();
+        return g;
+      });
+    }
+    const geos = assetCache['geo:' + name];
+    const box = new THREE.Box3();
+    geos.forEach((g) => box.union(g.boundingBox));
+    const size = box.getSize(new THREE.Vector3());
+    const s = opt.height ? opt.height / size.y : opt.width ? opt.width / Math.max(size.x, size.z) : 1;
+    // maxWidth: siauresnis modelis (pvz. eglės siauruose miško takuose)
+    const sw = opt.maxWidth ? Math.min(s, opt.maxWidth / Math.max(size.x, size.z)) : s;
+    const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+    const parts = src.map((p, i) => {
+      const leaf = p.mat.alpha;
+      const m = new THREE.MeshStandardMaterial({
+        map: p.mat.tex ? assetTex(p.mat.tex) : null, vertexColors: !!p.ao,
+        roughness: opt.rough == null ? 0.9 : opt.rough, metalness: 0,
+        alphaTest: leaf ? 0.45 : 0, side: leaf ? THREE.DoubleSide : THREE.FrontSide,
+      });
+      addSnow(m, opt.snow == null ? 0 : opt.snow * (leaf ? 1 : 0.8), leaf ? opt.leafTint : opt.tint);
+      // spyglių šešėliai pagal tekstūros formą, o ne kvadratais
+      const depth = leaf ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: m.map, alphaTest: 0.45 }) : null;
+      return { g: geos[i], m, depth, pos: [-cx * sw, -box.min.y * s, -cz * sw], scale: [sw, s, sw] };
+    });
+    assetCache[key] = parts;
+    return parts;
+  };
+  M.hasAssets = () => !!(A && A.models);
 
   // ----- Eglė -----
   M.treeParts = function (th) {

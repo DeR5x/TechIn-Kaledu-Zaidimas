@@ -52,7 +52,7 @@
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 });
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
-  const lantern = new THREE.PointLight(0xffc27a, 1, 6, 1.6);
+  const lantern = new THREE.PointLight(0xffd6a0, 1, 6, 1.6);
   scene.add(lantern);
 
   // ---------- Temos ----------
@@ -128,9 +128,71 @@
     sun.castShadow = quality === 'high';
     renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2));
     lastW = 0; // priverstinai perskaičiuoti dydį
+    lastLevel = null; // zona perstatoma (kitokios eglės)
     if (R3.onQuality) R3.onQuality(quality);
   };
   R3.getQuality = () => quality;
+
+  // ---------- Galutinis vaizdas: HDR → švytėjimas (bloom) → ACES → sRGB ----------
+  // Kaip Unity „post-processing“: ryškios šviesos (žibintai, šukės, kristalai,
+  // pašvaistė) švyti, tonai suspaudžiami ACES kreive, kraštai lengvai patamsinti.
+  const FinalShader = {
+    uniforms: { tDiffuse: { value: null }, exposure: { value: 1.0 }, vignette: { value: 0.32 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform float exposure; uniform float vignette; varying vec2 vUv;
+      vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+      vec3 aces(vec3 c) {
+        const mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+        const mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+        c *= exposure / 0.6; c = IN * c; c = RRTAndODTFit(c); c = OUT * c; return clamp(c, 0.0, 1.0);
+      }
+      vec3 toSRGB(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+      void main() {
+        vec3 c = aces(texture2D(tDiffuse, vUv).rgb);
+        vec2 d = vUv - 0.5;
+        c *= 1.0 - vignette * dot(d, d) * 1.6;
+        c = toSRGB(c);
+        c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;   // be spalvų juostų
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  };
+  let composer = null, renderPass = null, bloomPass = null, finalPass = null, compKey = '';
+  function buildComposer() {
+    if (!THREE.EffectComposer || !THREE.UnrealBloomPass) return null;
+    const gl2 = renderer.capabilities.isWebGL2;
+    const opts = { format: THREE.RGBAFormat, type: gl2 ? THREE.HalfFloatType : THREE.UnsignedByteType };
+    const rt = gl2 && quality === 'high' && THREE.WebGLMultisampleRenderTarget
+      ? new THREE.WebGLMultisampleRenderTarget(4, 4, opts) : new THREE.WebGLRenderTarget(4, 4, opts);
+    const c = new THREE.EffectComposer(renderer, rt);
+    renderPass = new THREE.RenderPass(scene, camera);
+    c.addPass(renderPass);
+    bloomPass = null;
+    if (quality === 'high') {
+      bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.5, 1.05);
+      c.addPass(bloomPass);
+    }
+    finalPass = new THREE.ShaderPass(FinalShader);
+    c.addPass(finalPass);
+    return c;
+  }
+  R3.exposure = 1.0;
+  // Piešia sceną per galutinio vaizdo grandinę (naudoja ir js/cinematic3d.js)
+  R3.present = function (scn, cam) {
+    const key = quality;
+    if (key !== compKey) { compKey = key; if (composer) composer.renderTarget1.dispose(), composer.renderTarget2.dispose(); composer = buildComposer(); }
+    if (!composer) { renderer.render(scn, cam); return; }
+    const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2());
+    if (composer._w !== sz.x || composer._h !== sz.y || composer._pr !== pr) {
+      composer._w = sz.x; composer._h = sz.y; composer._pr = pr;
+      composer.setPixelRatio(pr);
+      composer.setSize(sz.x, sz.y);
+    }
+    renderPass.scene = scn;
+    renderPass.camera = cam;
+    finalPass.uniforms.exposure.value = R3.exposure;
+    composer.render();
+  };
 
   // ---------- Veikėjai ----------
   const elf = M.elf();
@@ -291,6 +353,91 @@
   }
 
   let builtMode = null, hasWater = false;
+  // ---------- Paviršiai: sniegas su reljefu ir žvilgančiomis kruopelėmis, blizgus ledas ----------
+  // Sniego reljefas: besikartojantis triukšmas -> normalių žemėlapis
+  const snowNormal = (function () {
+    const N = 128, h = new Float32Array(N * N);
+    const rnd = H.rng(4242);
+    const oct = [[8, 0.6], [16, 0.3], [32, 0.15]];
+    for (const [f, amp] of oct) {
+      const g = []; for (let i = 0; i < f * f; i++) g.push(rnd());
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const fx = x / N * f, fy = y / N * f, x0 = Math.floor(fx), y0 = Math.floor(fy);
+        const tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+        const v = (i, j) => g[((j % f) * f) + (i % f)];
+        const top = v(x0, y0) + (v(x0 + 1, y0) - v(x0, y0)) * sx, bot = v(x0, y0 + 1) + (v(x0 + 1, y0 + 1) - v(x0, y0 + 1)) * sx;
+        h[y * N + x] += (top + (bot - top) * sy) * amp;
+      }
+    }
+    const t = H.canvasTex(N, N, (x) => {
+      const img = x.createImageData(N, N);
+      for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) {
+        const dx = h[y * N + (xx + 1) % N] - h[y * N + (xx + N - 1) % N], dy = h[((y + 1) % N) * N + xx] - h[((y + N - 1) % N) * N + xx];
+        const nx = -dx * 3, ny = -dy * 3, l = Math.hypot(nx, ny, 1), k = (y * N + xx) * 4;
+        img.data[k] = (nx / l * 0.5 + 0.5) * 255; img.data[k + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+    });
+    t.encoding = THREE.LinearEncoding;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  })();
+  // Žvilgančios sniego kruopelės: mažyčiai blyksniai, kurie mirga sukantis kamerai
+  function addSparkle(m, amount) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'varying vec3 vWPs;\n' + sh.vertexShader.replace('#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 wq = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq;
+        #endif
+        vWPs = (modelMatrix * wq).xyz;`);
+      sh.fragmentShader = 'varying vec3 vWPs;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        vec3 cell = floor(vWPs * 38.0);
+        vec3 vdir = normalize(cameraPosition - vWPs);
+        float hsh = fract(sin(dot(cell + floor(vdir * 9.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float sp = smoothstep(0.985, 1.0, hsh) * ${amount.toFixed(2)};
+        gl_FragColor.rgb += sp * (totalEmissiveRadiance + reflectedLight.directDiffuse * 5.0 + reflectedLight.indirectDiffuse * 3.0);`);
+    };
+    m.customProgramCacheKey = () => 'sparkle' + amount;
+    return m;
+  }
+  // Atspindžių aplinka ledui ir vandeniui (naktinis dangus, šviesesnis horizontas)
+  const envCache = {};
+  function envFor(th) {
+    const key = th.bg + ':' + th.floor;
+    if (envCache[key]) return envCache[key];
+    const dim = th === THEMES.forest || th === THEMES.cave;
+    const top = new THREE.Color(th.bg).convertLinearToSRGB(), hor = new THREE.Color(th.floor).convertLinearToSRGB().multiplyScalar(dim ? 0.12 : 0.7);
+    const S = 32, moon = new THREE.Vector3(-0.4, 0.45, -0.8).normalize(), d = new THREE.Vector3();
+    // kubo sienelės: +x, -x, +y, -y, +z, -z
+    const faces = [(u, v) => d.set(1, -v, -u), (u, v) => d.set(-1, -v, u), (u, v) => d.set(u, 1, v),
+      (u, v) => d.set(u, -1, -v), (u, v) => d.set(u, -v, 1), (u, v) => d.set(-u, -v, -1)];
+    const imgs = faces.map((f) => {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const x = c.getContext('2d'), img = x.createImageData(S, S);
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        f((i + 0.5) / S * 2 - 1, (j + 0.5) / S * 2 - 1).normalize();
+        const k = Math.min(1, Math.max(0, (d.y + 0.05) / 0.55)), sk = k * k * (3 - 2 * k);
+        const glint = Math.pow(Math.max(0, d.dot(moon)), 60) * (dim ? 0.2 : 1);
+        const o = (j * S + i) * 4;
+        img.data[o] = Math.min(255, (hor.r + (top.r - hor.r) * sk + glint) * 255);
+        img.data[o + 1] = Math.min(255, (hor.g + (top.g - hor.g) * sk + glint * 0.97) * 255);
+        img.data[o + 2] = Math.min(255, (hor.b + (top.b - hor.b) * sk + glint * 0.9) * 255);
+        img.data[o + 3] = 255;
+      }
+      x.putImageData(img, 0, 0);
+      return c;
+    });
+    const t = new THREE.CubeTexture(imgs);
+    t.encoding = THREE.sRGBEncoding;
+    t.needsUpdate = true;
+    envCache[key] = t;
+    return t;
+  }
+  let snowMat = null, iceMat = null;
+
   function buildLevel(game) {
     builtMode = camMode(game) === 'fp' ? 'fp' : 'other';
     if (levelGroup) scene.remove(levelGroup);
@@ -319,6 +466,7 @@
     const wg = new THREE.PlaneGeometry(COLS + 0.02, ROWS + 0.02, COLS * 2, ROWS * 2);
     waterBase = Float32Array.from(wg.attributes.position.array);
     water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({
+      envMap: envFor(th), envMapIntensity: 1.2,
       color: th.water || 0x123a63, roughness: 0.15, metalness: 0.3, emissive: th.water || 0x123a63, emissiveIntensity: 0.25, flatShading: true,
     }));
     water.rotation.x = -Math.PI / 2;
@@ -351,14 +499,38 @@
 
     // grindys ir ledas
     const slab = H.geo('slab', () => new THREE.BoxGeometry(1, 0.4, 1));
-    M.instanced([{ g: slab, m: H.mat(th.floor, { rough: 0.95 }), pos: [0, -0.2, 0] }], floors, levelGroup);
-    M.instanced([{ g: slab, m: H.mat(th.ice || 0xb3e1f6, { rough: 0.08, metal: 0.25 }), pos: [0, -0.22, 0] }], ices, levelGroup);
+    const env = envFor(th);
+    snowMat = addSparkle(new THREE.MeshStandardMaterial({
+      color: th.floor, roughness: 0.92, normalMap: snowNormal, normalScale: new THREE.Vector2(th.snow ? 0.55 : 0.8, th.snow ? 0.55 : 0.8),
+    }), th.snow ? 1.0 : 0.25);
+    iceMat = new THREE.MeshPhysicalMaterial({
+      color: th.ice || 0xb3e1f6, roughness: 0.06, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.04,
+      envMap: env, envMapIntensity: 1.4,
+    });
+    M.instanced([{ g: slab, m: snowMat, pos: [0, -0.2, 0] }], floors, levelGroup);
+    M.instanced([{ g: slab, m: iceMat, pos: [0, -0.22, 0] }], ices, levelGroup);
     M.instanced(M.iceCrackParts(), ices.map((p) => ({ ...p, ry: rnd() * 6, s: 0.8 + rnd() * 0.5 })), levelGroup);
 
     // sienos pagal temą
     const wallRot = () => (th.walls === 'logs' ? 0 : Math.floor(rnd() * 4) * Math.PI / 2);
-    M.instanced(M.wallParts(th, 'x'), wallsX.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
-    M.instanced(M.wallParts(th, 'z'), wallsZ.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
+    if (th.walls !== 'logs' && M.hasAssets()) {
+      // tikros uolos (Quaternius): kiekvienam sienos langeliui – atsitiktinė uola,
+      // ištempta iki sienos aukščio; ant viršaus – sniegas (ne oloje)
+      const cave = th.walls === 'cave';
+      const opt = { width: 1.25, snow: cave ? 0 : lvl.dark ? 0.45 : 1, tint: cave ? 0x59607a : th.walls === 'mossy' ? 0x8a9a8c : 0xc4ccd8 };
+      const kinds = ['rockBig1', 'rockBig2', 'rockMed1', 'rockMed3'];
+      const groups = kinds.map(() => []);
+      for (const p of wallsX.concat(wallsZ)) {
+        const k = Math.floor(rnd() * kinds.length);
+        const big = k < 2;
+        groups[k].push({ ...p, ry: rnd() * 6.28, s: 1, sx: 1 + rnd() * 0.15, sz: 1 + rnd() * 0.15,
+          sy: (th.wallH + (cave ? 0.5 : 0.15)) / (big ? 0.9 : 0.8) * (0.9 + rnd() * 0.2) });
+      }
+      kinds.forEach((k, i) => M.instanced(M.asset(k, opt), groups[i], levelGroup));
+    } else {
+      M.instanced(M.wallParts(th, 'x'), wallsX.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
+      M.instanced(M.wallParts(th, 'z'), wallsZ.map((p) => ({ ...p, ry: wallRot() })), levelGroup);
+    }
     if (lvl.theme === 'hub') buildHutRoof(grid, th);
     if (lvl.theme === 'cave') buildCaveCeiling(th, COLS, ROWS, rnd);
     if (th.walls === 'cave') {
@@ -387,7 +559,25 @@
     if (th.deco === 'trees') {
       for (let i = 0; i < 85; i++) { const p = outside(); trees.push({ x: p.x, y: -0.2, z: p.z, ry: rnd() * 6, s: 1.1 + rnd() * 0.7 }); }
     }
-    M.instanced(M.treeParts(th), trees, levelGroup);
+    if (M.hasAssets()) {
+      // tikros eglės (Quaternius) su sniegu ant šakų
+      const leafTint = lvl.theme === 'forest' ? 0x3f6e4c : 0x8fae86;
+      const dark = !!lvl.dark;   // tamsoje (po žibintu) mažiau sniego ant spyglių, kad neatrodytų kaip popierius
+      const inner = { height: 2.3, maxWidth: dark ? 1.0 : 1.15, snow: dark ? 0 : 0.85, leafTint };   // zonoje – siauros, kad šakos nelįstų į takus
+      const outer = { height: 2.6, snow: 0.85, leafTint };
+      // žemos kokybės režime – tik paprasčiausia eglė (mažiau viršūnių telefonams)
+      const kinds = quality === 'low' ? ['pine5'] : ['pine1', 'pine2', 'pine4', 'pine5'];
+      const gIn = kinds.map(() => []), gOut = kinds.map(() => []);
+      trees.forEach((t, i) => (t.y === undefined ? gIn : gOut)[(i * 7 + Math.floor(rnd() * 4)) % kinds.length].push(t));
+      // tamsioje zonoje rūkas baigiasi po kelių žingsnių – eglių už ribų nesimato, jų nestatome
+      if (dark) gOut.forEach((g) => { g.length = 0; });
+      // tolimos eglės (už zonos) šešėlių nemeta – jų vis tiek nesimatytų
+      const noShadow = (parts) => parts.map((p) => ({ ...p, shadow: false }));
+      kinds.forEach((k, i) => { M.instanced(M.asset(k, inner), gIn[i], levelGroup); M.instanced(noShadow(M.asset(k, outer)), gOut[i], levelGroup); });
+      if (th.ornaments) M.instanced(M.treeParts(th).filter(p => p.shadow === false || p.m.emissive && p.m.emissive.getHex()), trees.filter(t => t.y === undefined).map(t => ({ ...t, s: t.s * 1.5 })), levelGroup);
+    } else {
+      M.instanced(M.treeParts(th), trees, levelGroup);
+    }
     const sets = M.decoSets(th);
     const COUNTS = { lamp: 6, gift: 10, cane: 8, snowman: 3, mushroom: 22, log: 6, floe: 30, berg: 8, stalag: 70, crystal: 18 };
     const NEAR = { lamp: 1, gift: 1, cane: 1, snowman: 1, crystal: 1 };
@@ -643,6 +833,7 @@
 
     // trukdžių 3D vaizdai
     R.elfSink = 0;
+    R.frame3d = (R.frame3d || 0) + 1;
     G.disruptions.call('scene3d', game, R, dt);
 
     // elfas
@@ -712,7 +903,7 @@
     // elfo žibintas
     const th = theme;
     const lm = game.lightMul == null ? 1 : game.lightMul;   // trukdžiai gali pritemdyti žibintą
-    lantern.intensity = th.lantern[0] * (0.4 + 0.6 * lm);
+    lantern.intensity = th.lantern[0] * 0.42 * (0.4 + 0.6 * lm);   // tiesinėje šviesoje žibintas ryškesnis – šiek tiek pritemdome
     lantern.distance = game.level.dark ? game.level.dark * 1.35 * lm : th.lantern[1];
     lantern.position.set(px, mode === 'fp' ? 1.0 : 1.4, pz + (mode === 'fp' ? 0 : 0.2));
 
@@ -783,6 +974,6 @@
     if (R.hideSky) sky.visible = false;
 
     adaptResolution(dt);
-    renderer.render(scene, camera);
+    R3.present(scene, camera);
   };
 })();

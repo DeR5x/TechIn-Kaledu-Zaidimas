@@ -239,7 +239,13 @@ G.disruptions.register({
       this._held = this.makeGift(R, 0.34);
       this._held.traverse((o) => { if (o.isMesh) { o.renderOrder = 11; o.castShadow = false; } });
       R.camera.add(this._held);
+      // jei trukdis išjungiamas, scene3d nebekviečiamas – dovana neturi likti rankose
+      const self = this;
+      this._held.children.forEach((c) => {
+        c.onBeforeRender = function () { if (self._seen !== R.frame3d) self._held.visible = false; };
+      });
     }
+    this._seen = R.frame3d;
     const h = this._held, p = game.player;
     h.visible = this.carry && game.state === 'play' && this.enabled !== false && !(p.safe > 0 && Math.floor(t * 12) % 2);
     if (h.visible) {

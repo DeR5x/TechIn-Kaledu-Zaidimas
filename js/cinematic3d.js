@@ -158,7 +158,17 @@
       if (z > 4 && Math.abs(x) < 14) continue;          // neuždengti kameros
       trees.push({ x, y: 0, z, ry: rnd() * 6, s: 1.6 + rnd() * 1.6 });
     }
-    M.instanced(M.treeParts({ tree: 0x1f6b3a, snow: true, ornaments: true }), trees, scene);
+    if (M.hasAssets && M.hasAssets()) {
+      // tikros eglės (Quaternius) su sniegu; arčiausios – su žaisliukais ir žvaigžde
+      const kinds = ['pine1', 'pine2', 'pine4', 'pine5'];
+      const groups = kinds.map(() => []);
+      trees.forEach((t, i) => groups[i % 4].push({ ...t, s: t.s / 1.55 }));
+      kinds.forEach((k, i) => M.instanced(M.asset(k, { height: 2.3, snow: 0.85, leafTint: 0x8fae86 }), groups[i], scene));
+      const near = trees.filter((t) => Math.hypot(t.x, t.z + 6) < 22).map((t) => ({ ...t, s: t.s / 1.55 * 1.5 }));
+      M.instanced(M.treeParts({ ornaments: true }).filter((p) => p.shadow === false || (p.m.emissive && p.m.emissive.getHex())), near, scene);
+    } else {
+      M.instanced(M.treeParts({ tree: 0x1f6b3a, snow: true, ornaments: true }), trees, scene);
+    }
 
     // ---------- Dirbtuvės ----------
     scene.add(buildWorkshop());
@@ -664,6 +674,6 @@
     camera.lookAt(camLook);
 
     R3.resize(camera);
-    renderer.render(scene, camera);
+    R3.present(scene, camera);
   };
 })();

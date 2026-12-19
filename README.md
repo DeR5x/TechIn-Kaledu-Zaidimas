@@ -23,7 +23,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 - **5 zonos su skirtingomis mechanikomis:** dirbtuvės, Užšalęs ežeras (slydimas), Užburtas eglių miškas (tamsa ir šešėliai), Griūvantys ledo tiltai (galvosūkis) ir Grinčo ola (viskas kartu).
 - **Grinčo trukdžiai:** po vieną kiekvieną dieną, kiekvienas atskirame faile ir atskirame commit'e (žr. lentelę žemiau).
 - **Žaidimas pirmuoju asmeniu (3D):** vaikštai elfo akimis tarp rąstų tvorų, eglių ir olos uolų. Matai savo pirštines, o tamsoje – žibintą. Viršuje rodomas minižemėlapis.
-- **3D variklis (Three.js):** detalūs modeliai, šešėliai, šviesos, banguojantis vanduo, sniegas, žvaigždėtas dangus su mėnuliu, šiaurės pašvaiste ir kalnais, kino scenos.
+- **3D variklis (Three.js):** tikri 3D eglių ir uolų modeliai su sniegu, kuris gula tik ant viršutinių paviršių. Filmų spalvų tonavimas (ACES), švytėjimas (bloom), blizgantis sniegas, veidrodinis ledas ir vanduo, šešėliai, žvaigždėtas dangus su mėnuliu, šiaurės pašvaiste ir kalnais, kino scenos.
 - **Pilnas žaidimo apvalkalas:** pagrindinis meniu, nustatymai, pauzės meniu ir automatinis išsaugojimas („Tęsti“). Sąsaja vientiso stiliaus: stiklinės plokštės, pranešimai su ikonomis, šukių lizdai ir laikrodžio žiedas viršuje, dialogai su kalbėtojo portretu, klavišų užuominos.
 - **Garsai ir muzika:** viskas sugeneruota naršyklėje, be jokių atsisiųstų failų.
 - **Kokybės patikra:** `tools/check-levels.js` įrodo, kad visas zonas įmanoma įveikti – kartu su Grinčo trukdžiais (plono ledo laukais, rakto dalimis, sniego seniais ir užburtomis eglėmis).
@@ -139,10 +139,13 @@ js/disruptions.js        Grinčo trukdžių sistema (kabliukai)
 js/disruptions/          po vieną failą kiekvienam trukdžiui (_sablonas.js – pavyzdys)
 js/game.js               žaidimo variklis: judėjimas, zonos, meniu, išsaugojimas, 2D piešimas
 js/models3d.js           3D modeliai: elfas, Senelis, šešėliai, eglės, sienos, vartai, altorius...
+js/assets3d.js           įdėti tikri 3D modeliai (eglės, uolos) ir jų tekstūros – sugeneruota
 js/render3d.js           3D variklis (Three.js): scena, kamera, šviesos, zonų statyba
 js/cinematic3d.js        3D kino scenos: meniu fonas, įžanga, pabaigos
 js/vendor/three.min.js   Three.js r128 biblioteka (MIT licencija)
+js/vendor/postprocessing/  Three.js vaizdo efektai: bloom, tonavimas (MIT licencija)
 tools/check-levels.js    patikra, ar visas zonas įmanoma įveikti
+tools/build-assets.py    glTF modelius paverčia js/assets3d.js failu
 docs/ekranai/            ekrano nuotraukos šiam README
 ```
 
@@ -165,7 +168,14 @@ Skriptas kiekvienai zonai suranda sprendimą (pagal tas pačias ledo, vandens ir
 
 ## 🎨 Turinys ir autorių teisės
 
-Visa grafika sukurta kodu: 2D – Canvas 2D, 3D – iš Three.js primityvų (kūgių, sferų, dėžių). Garsai ir muzika sugeneruoti naršyklėje (Web Audio API). Jokių svetimų paveikslėlių, modelių, garsų ar šriftų žaidime nėra. Vienintelė trečiųjų šalių dalis yra [Three.js](https://github.com/mrdoob/three.js) biblioteka (MIT licencija, `js/vendor/THREE-LICENSE.txt`). Ji įdėta į repozitoriją, todėl žaidimas veikia ir be interneto. Istorija ir atsiminimai sukurti šiam žaidimui pagal iššūkio pradinį siužetą.
+2D grafika sukurta kodu (Canvas 2D). 3D veikėjai ir daiktai (elfas, Senelis, Grinčas, sniego seniai, dovanos...) sudėlioti iš Three.js primityvų. Garsai ir muzika sugeneruoti naršyklėje (Web Audio API).
+
+Trečiųjų šalių dalys:
+
+- **Eglių ir uolų 3D modeliai su tekstūromis:** [Quaternius](https://quaternius.com) „Stylized Nature MegaKit“, licencija [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (laisvai naudojama, be apribojimų). Modeliai suspausti ir įdėti į `js/assets3d.js`, todėl žaidimas veikia ir atidarius `index.html` tiesiai iš disko. Failą perkurti galima taip: `python3 tools/build-assets.py <kelias>/glTF` (reikia Pillow).
+- **[Three.js](https://github.com/mrdoob/three.js)** biblioteka ir jos vaizdo efektų failai (`js/vendor/postprocessing/`), MIT licencija (`js/vendor/THREE-LICENSE.txt`).
+
+Viskas įdėta į repozitoriją, todėl žaidimas veikia ir be interneto. Istorija ir atsiminimai sukurti šiam žaidimui pagal iššūkio pradinį siužetą.
 
 ## 👤 Autorius
 

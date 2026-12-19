@@ -212,20 +212,33 @@ G.disruptions.register({
     const g = new THREE.Group();
     const body = new THREE.Group();
     g.add(body);
-    const trunk = R.mesh(R.geo('utTrunk', () => new THREE.CylinderGeometry(0.1, 0.14, 0.45, 7)), R.mat(0x4a2f1c));
-    trunk.position.y = 0.22;
-    body.add(trunk);
-    const green = R.mat(0x1b4f2e, { flat: true }), snow = R.mat(0xf2f6ff, { flat: true });
-    [[0.62, 0.75, 0.62], [0.5, 0.65, 1.05], [0.36, 0.55, 1.42]].forEach(([r, h, y], i) => {
-      const c = R.mesh(R.geo('utCone' + i, () => R.jitter(new THREE.ConeGeometry(r, h, 8), 0.04, 20 + i)), green);
-      c.position.y = y;
-      const s = R.mesh(R.geo('utSnow' + i, () => new THREE.ConeGeometry(r * 0.55, h * 0.35, 8)), snow);
-      s.position.y = y + h * 0.33;
-      body.add(c, s);
-    });
+    // tikra eglė (tokia pati kaip miške, tik tamsesnė), o jei modelių nėra – iš kūgių
+    const pine = R.models.asset && R.models.asset('pine2', { height: 2.0, maxWidth: 1.1, snow: 0, leafTint: 0x3f6e4c });
+    if (pine) {
+      for (const part of pine) {
+        const m = new THREE.Mesh(part.g, part.m);
+        m.position.set(...part.pos);
+        m.scale.set(...part.scale);
+        m.castShadow = m.receiveShadow = true;
+        if (part.depth) m.customDepthMaterial = part.depth;
+        body.add(m);
+      }
+    } else {
+      const trunk = R.mesh(R.geo('utTrunk', () => new THREE.CylinderGeometry(0.1, 0.14, 0.45, 7)), R.mat(0x4a2f1c));
+      trunk.position.y = 0.22;
+      body.add(trunk);
+      const green = R.mat(0x1b4f2e, { flat: true }), snow = R.mat(0xf2f6ff, { flat: true });
+      [[0.62, 0.75, 0.62], [0.5, 0.65, 1.05], [0.36, 0.55, 1.42]].forEach(([r, h, y], i) => {
+        const c = R.mesh(R.geo('utCone' + i, () => R.jitter(new THREE.ConeGeometry(r, h, 8), 0.04, 20 + i)), green);
+        c.position.y = y;
+        const s = R.mesh(R.geo('utSnow' + i, () => new THREE.ConeGeometry(r * 0.55, h * 0.35, 8)), snow);
+        s.position.y = y + h * 0.33;
+        body.add(c, s);
+      });
+    }
     // veidas: švytinčios akys ir kreiva burna
     const face = new THREE.Group();
-    face.position.set(0, 0.95, 0.4);
+    face.position.set(0, 0.95, pine ? 0.5 : 0.4);
     for (const side of [-1, 1]) {
       const eye = R.mesh(R.geo('utEye', () => new THREE.SphereGeometry(0.06, 8, 6)), R.mat(0xe0b8ff, { basic: true }), false);
       eye.scale.set(1.3, 0.7, 0.5);
@@ -265,7 +278,7 @@ G.disruptions.register({
       this._arr = this.trees;
       this._objs = this.trees.map((tr) => {
         const m = this.makeTree(R);
-        m.scale.setScalar(1.15);
+        m.scale.setScalar(R.models.asset ? 1 : 1.15);
         R.dyn.add(m);
         return { tr, m, yaw: 0 };
       });
