@@ -358,7 +358,7 @@
         'Surink 12 žvaigždės šukių ir sunešk jas prie altoriaus Grinčo oloje iki Kūčių vidurnakčio.',
         '▲ / W – eiti pirmyn, ▼ / S – atgal, ◀ ▶ / A D – pasisukti (galima ir einant). Shift + ◀ ▶ – žingsnis į šoną.',
         'Telefone: brauk ← → – pasisukti, ↑ – eiti (laikyk pirštą – eis toliau), ↓ – atgal, bakstelėk – kalbėti.',
-        'Tarpas / Enter – kalbėti (ir daužyti ledą, jei užšalai). R – zona iš naujo. P / Esc – pauzė. M – garsas.',
+        'Tarpas / Enter – kalbėti, daužyti ledą užšalus, padėti / paimti dovaną. R – zona iš naujo. P / Esc – pauzė. M – garsas.',
         'Minižemėlapis viršuje dešinėje rodo šukes (geltona), vartus (violetinė) ir šešėlius (raudona).',
         'Ant ledo slysti, kol atsitrenki. Tiltai lūžta, kai nuo jų nulipi. Tamsoje saugokis šešėlių.',
         'Įkritus ar pagavus šešėliui – bauda ir grįžimas į zonos pradžią. Surinktos šukės lieka.',
@@ -620,8 +620,8 @@
     if (t === '*') collectShard(p.x, p.y);
     if (t === 'E' && exitOpen()) { nextLevel(); return; }
     if (t === 'A') {
-      if (game.shards >= TOTAL_SHARDS) { win(); return; }
-      if (game.bumpCooldown <= 0) { toast(S.altarLocked, '#ffd27a'); game.bumpCooldown = 1.5; }
+      if (game.shards >= TOTAL_SHARDS && !lockReason()) { win(); return; }
+      if (game.bumpCooldown <= 0) { toast(game.shards >= TOTAL_SHARDS ? lockReason() : S.altarLocked, '#ffd27a'); game.bumpCooldown = 1.5; }
     }
     if (t === 'i') {
       if (tryStep(p.dx, p.dy, true)) { if (Math.random() < 0.4) sfx.slide(); }

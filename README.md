@@ -45,7 +45,7 @@ Grinčas sudaužė kelrodę žvaigždę į dvylika šukių ir išbarstė jas po 
 | Eiti | ▲ / W – pirmyn, ▼ / S – atgal | ▲ ▼ arba braukti ↑ ↓ (laikant pirštą – eina toliau) |
 | Pasisukti (galima ir einant) | ◀ ▶ / A D | ◀ ▶ arba braukti ← → |
 | Žingsnis į šoną | Shift + ◀ ▶ | – |
-| Kalbėti / tęsti dialogą / daužyti ledą (užšalus) | Tarpas, Enter arba E | A arba bakstelėti ekraną |
+| Kalbėti / tęsti dialogą / daužyti ledą (užšalus) / padėti ar paimti dovaną | Tarpas, Enter arba E | A arba bakstelėti ekraną |
 | Meniu | Rodyklės + Enter, Esc – atgal | Spausti meniu punktą |
 | Pauzė (tęsti, nustatymai, išsaugoti) | P arba Esc | II |
 | Praleisti įžangą | Esc | II |
@@ -103,7 +103,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 14 | Pikti pingvinai | Ežere ir oloje pingvinai greitai čiuožia pilvu savo juostomis pirmyn ir atgal, o dirbtuvių kieme krypuoja lėčiau (matyti minižemėlapyje). Juostos gale jie trumpam sustoja ir apsisuka – tada geriausia proga perbėgti. Atsitrenkęs pingvinas partrenkia elfą: −3 min ir 1,5 s svaigsta galva (žvaigždutės, judėti negalima) | ✅ |
 | 15 | Grinčo juokas | Kas 22–32 s danguje iškyla didelis žalias Grinčo veidas ir kvatoja 3,5 s. Prieš tai 1,6 s girdėti kikenimas ir rodoma „Ššš…“. Kol jis juokiasi – nejudėk: žengęs bent žingsnį, prarasi 3 min (dirbtuvėse – be baudos). Pasisukti vietoje galima, o slydimas ledu ir vėjo ar gniūžtės pastūmimai nesiskaito | ✅ |
 | 16 | Užburtos eglės | Dirbtuvėse ir miške tarp eglių stovi užburtos – su švytinčiomis violetinėmis akimis. Kol į jas žiūri, jos sustingsta, bet vos nusisuki – girgždėdamos slenka artyn (ne toliau kaip per 2 langelius nuo savo vietos). Greta esanti ir nematoma eglė sugriebia šakomis: bauda ir grįžimas į zonos pradžią. Ilgai žiūrima eglė atsitraukia, todėl kelio neužtveria | ✅ |
-| 17 | – | – | ⏳ |
+| 17 | Sugadintos dovanos | Kiekvienos zonos pradžioje Grinčas įbruka elfui dovaną, kurią reikia nunešti iki vartų (oloje – iki altoriaus). Kas 6 s į ją prisirenka anglių: dovana sunkėja (iki 6 lygių), o kiekvienas žingsnis lėtėja iki beveik dvigubai (juosta viršuje). Enter padeda dovaną ant sniego – be jos eini greitai, o padėta ji nebesunkėja. Bet be dovanos vartai neatsidaro, todėl prieš išeinant ją reikia pasiimti | ✅ |
+| 18 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
