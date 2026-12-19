@@ -105,7 +105,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 16 | Užburtos eglės | Dirbtuvėse ir miške tarp eglių stovi užburtos – su švytinčiomis violetinėmis akimis. Kol į jas žiūri, jos sustingsta, bet vos nusisuki – girgždėdamos slenka artyn (ne toliau kaip per 2 langelius nuo savo vietos). Greta esanti ir nematoma eglė sugriebia šakomis: bauda ir grįžimas į zonos pradžią. Ilgai žiūrima eglė atsitraukia, todėl kelio neužtveria | ✅ |
 | 17 | Sugadintos dovanos | Kiekvienos zonos pradžioje Grinčas įbruka elfui dovaną, kurią reikia nunešti iki vartų (oloje – iki altoriaus). Kas 6 s į ją prisirenka anglių: dovana sunkėja (iki 6 lygių), o kiekvienas žingsnis lėtėja iki beveik dvigubai (juosta viršuje). Enter padeda dovaną ant sniego – be jos eini greitai, o padėta ji nebesunkėja. Bet be dovanos vartai neatsidaro, todėl prieš išeinant ją reikia pasiimti | ✅ |
 | 18 | Lavina | Nuo kalno (žemėlapio viršaus) kartu su sniegu rieda dideli stikliniai eglutės žaisliukai. Prieš pasirodant žaisliukui girdėti dundesys. Atsitrenkę į sieną ar eglę, jie atšoka į šonus, o įriedėję į vandenį – nuskęsta. Elfas turi 3 gyvybes (širdelės viršuje): pataikęs žaisliukas sudūžta ir atima vieną, o netekus visų – bauda ir grįžimas į zonos pradžią | ✅ |
-| 19 | – | – | ⏳ |
+| 19 | Grinčo šuo | Šuo su žaliu antkakliu seka elfo pėdsakais. Kol eini, jis lieka per 5 langelius iš paskos, o stovint vietoje – artėja ir urzgia. Priėjęs pagriebia batą ir nubėga į netolimą (tikrai pasiekiamą) vietą: ten numeta batą ir sėdi šalia vizgindamas uodegą. Be bato kiekvienas žingsnis 1,6 karto lėtesnis, kol neužlipi ant bato | ✅ |
+| 20 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 
