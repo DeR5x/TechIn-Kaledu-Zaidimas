@@ -106,7 +106,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 17 | Sugadintos dovanos | Kiekvienos zonos pradžioje Grinčas įbruka elfui dovaną, kurią reikia nunešti iki vartų (oloje – iki altoriaus). Kas 6 s į ją prisirenka anglių: dovana sunkėja (iki 6 lygių), o kiekvienas žingsnis lėtėja iki beveik dvigubai (juosta viršuje). Enter padeda dovaną ant sniego – be jos eini greitai, o padėta ji nebesunkėja. Bet be dovanos vartai neatsidaro, todėl prieš išeinant ją reikia pasiimti | ✅ |
 | 18 | Lavina | Nuo kalno (žemėlapio viršaus) kartu su sniegu rieda dideli stikliniai eglutės žaisliukai. Prieš pasirodant žaisliukui girdėti dundesys. Atsitrenkę į sieną ar eglę, jie atšoka į šonus, o įriedėję į vandenį – nuskęsta. Elfas turi 3 gyvybes (širdelės viršuje): pataikęs žaisliukas sudūžta ir atima vieną, o netekus visų – bauda ir grįžimas į zonos pradžią | ✅ |
 | 19 | Grinčo šuo | Šuo su žaliu antkakliu seka elfo pėdsakais. Kol eini, jis lieka per 5 langelius iš paskos, o stovint vietoje – artėja ir urzgia. Priėjęs pagriebia batą ir nubėga į netolimą (tikrai pasiekiamą) vietą: ten numeta batą ir sėdi šalia vizgindamas uodegą. Be bato kiekvienas žingsnis 1,6 karto lėtesnis, kol neužlipi ant bato | ✅ |
-| 20 | – | – | ⏳ |
+| 20 | Pagreitintas laikrodis | Grinčas užbūrė laikrodį, todėl zonose Kūčių laikas bėga dvigubai greičiau. Kiekvienoje zonoje kažkur stovi drebantis žadintuvas (vieta visada pasiekiama), o jo tiksėjimas girdisi vis garsiau artėjant. Priėjus ir paspaudus Enter atsidaro jo langelis: laikrodis pataisomas visam žaidimui, o viduje – 1976 m. nuotrauka, kurioje Kalėdų Senelis ir Grinčas dar draugai | ✅ |
+| 21 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 

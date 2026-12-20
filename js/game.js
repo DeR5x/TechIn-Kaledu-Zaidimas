@@ -857,7 +857,9 @@
 
     if (game.level.clock) {
       const before = Math.floor(game.clock);
-      game.clock += dt / diff().sec;
+      const rate = { mul: 1 };            // trukdžiai gali pagreitinti / sulėtinti laiką
+      G.disruptions.call('clockRate', game, rate);
+      game.clock += dt / diff().sec * rate.mul;
       if (END_MIN - game.clock < 30 && Math.floor(game.clock) !== before) sfx.tick();
       if (game.clock >= END_MIN) { game.clock = END_MIN; lose(); return; }
     }

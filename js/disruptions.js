@@ -22,6 +22,7 @@
  *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
  *     lockReason(game) {},            // grąžink tekstą, jei zonos vartai turi likti užrakinti
  *     newGame(game) {},               // pradedant naują žaidimą (išvalyk savo būseną)
+ *     clockRate(game, rate) {},       // pakeisk rate.mul, kad Kūčių laikas bėgtų greičiau / lėčiau
  *     solid: 'n',                     // savi neperžengiami langeliai (tikrina ir tools/check-levels.js)
  *     transformRows(rows, levelId) {},// gryna funkcija: kaip trukdis keičia žemėlapį (lygių patikrai)
  *
