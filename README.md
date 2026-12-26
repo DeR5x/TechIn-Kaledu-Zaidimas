@@ -108,7 +108,8 @@ Nuo gruodžio 2 iki 22 d. kiekvieną rytą Grinčas „įmeta“ naują trukdį.
 | 19 | Grinčo šuo | Šuo su žaliu antkakliu seka elfo pėdsakais. Kol eini, jis lieka per 5 langelius iš paskos, o stovint vietoje – artėja ir urzgia. Priėjęs pagriebia batą ir nubėga į netolimą (tikrai pasiekiamą) vietą: ten numeta batą ir sėdi šalia vizgindamas uodegą. Be bato kiekvienas žingsnis 1,6 karto lėtesnis, kol neužlipi ant bato | ✅ |
 | 20 | Pagreitintas laikrodis | Grinčas užbūrė laikrodį, todėl zonose Kūčių laikas bėga dvigubai greičiau. Kiekvienoje zonoje kažkur stovi drebantis žadintuvas (vieta visada pasiekiama), o jo tiksėjimas girdisi vis garsiau artėjant. Priėjus ir paspaudus Enter atsidaro jo langelis: laikrodis pataisomas visam žaidimui, o viduje – 1976 m. nuotrauka, kurioje Kalėdų Senelis ir Grinčas dar draugai | ✅ |
 | 21 | Pavogta šukė | Kiekvienoje zonoje pirmą rastą šukę pagriebia gobtuvu apsigaubęs šešėlis ir bėga tolyn (tik ten, kur elfas gali nueiti). Kol šukė pas jį, vartai ir altorius užrakinti. Šešėlis šiek tiek lėtesnis už elfą ir po kelių sekundžių pavargsta. Pasivijus gobtuvas nukrenta – tai elfas, kuris šnabžda: „Kalėdų Senelis liepė jos neatiduoti.“ Po pokalbio jis grąžina šukę | ✅ |
-| 22 | – | – | ⏳ |
+| 22 | Finalinė kova | Oloje pats Grinčas saugo paskutinę šukę žaliame narve. Priartėjus jis puola ankstesniais triukais: krečia varveklius (raudonas ratas rodo, kur kris), mėto anglis, paleidžia žalią rūką ir siunčia savo šunį. Pataikymas kainuoja 5 min ir atstumia elfą. Grinčo nugalėti neįmanoma: reikia prieiti ir Enter paduoti jam seną nuotrauką iš 20 dienos laikrodžio. Tada Grinčas nuleidžia rankas, šalia šukės atsiveria dėžutė su jo laišku Kalėdų Seneliui, o šukę galima paimti | ✅ |
+| 23 | – | – | ⏳ |
 
 ## 🧊 3D variklis
 

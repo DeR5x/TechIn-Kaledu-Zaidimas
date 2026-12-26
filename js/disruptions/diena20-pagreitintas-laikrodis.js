@@ -108,6 +108,8 @@ G.disruptions.register({
     }
   },
 
+  wantsAction(game) { return !!this.spot && !this.fixed && this.near(game); },
+
   onAction(game) {
     if (!this.spot || this.fixed || !this.near(game)) return false;
     this.open(game);

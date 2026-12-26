@@ -80,6 +80,8 @@ G.disruptions.register({
     if (p.moving) return false;
     // šalia Kalėdų Senelio Enter skirtas pokalbiui
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (api.tileAt(p.x + dx, p.y + dy) === 'S') return false;
+    // kitas trukdis (pvz. laikrodis, Grinčas) šalia laukia Enter – jam pirmenybė
+    if (G.disruptions.active().some(d => d !== this && typeof d.wantsAction === 'function' && d.wantsAction(game))) return false;
     if (this.carry) {
       if (!this.DROP_ON.includes(api.tileAt(p.x, p.y))) {
         api.toast('Čia dovanos padėti negalima – rask sniego.', '#ffd27a');

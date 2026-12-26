@@ -19,6 +19,7 @@
  *     drawTile(game, ctx, x, y, t) {},// nupiešk savo langelį (pvz. 'd'), jau ant sniego
  *     modifyInput(game, mv) {},       // pakeisk mv.dx / mv.dy (žaidėjo norima kryptis); mv.block = true – nejudėti
  *     onAction(game) {},              // paspaustas Enter / tarpas / A; grąžink true, jei paspaudimą „pasiėmei“
+ *     wantsAction(game) {},           // grąžink true, jei šalia yra tavo daiktas – kiti trukdžiai Enter tada praleidžia
  *     drawScreen(game, ctx) {},       // ekrano efektai (veikia ir 2D, ir 3D režimu)
  *     lockReason(game) {},            // grąžink tekstą, jei zonos vartai turi likti užrakinti
  *     newGame(game) {},               // pradedant naują žaidimą (išvalyk savo būseną)
